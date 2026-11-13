@@ -252,22 +252,20 @@ export default function App() {
                 style={isMobile ? {
                   fontFamily: "'Switzer', sans-serif",
                   fontSize: "22px",
-                  fontWeight: 500,
+                  fontWeight: 400,
                   lineHeight: "26px",
                   letterSpacing: "-0.053px",
                 } : {
                   fontFamily: "'Switzer', sans-serif",
-                  fontSize: "32px",
-                  lineHeight: "37px",
+                  fontSize: "28px",
+                  fontWeight: 400,
+                  lineHeight: "33px",
                   letterSpacing: "-0.076px",
                   maxWidth: "1107px",
                 }}
               >
                 <p className="mb-0">
-                  {`Eunje Heo is a designer based in London, originally from Seoul, specialising in brand experience. With a multidisciplinary approach spanning identity, interface, packaging, and space, she shapes cohesive brand experiences across every touchpoint.`}
-                </p>
-                <p style={{ marginTop: isMobile ? "20px" : "28px" }}>
-                  If our sensibilities align, I'd love to be connected.
+                  {`Eunje Heo is a multidisciplinary visual designer based in London, originally from Seoul. She works across identity, editorial and digital design. She is currently studying for an MA. Her practice explores how visuals built on technology are made to look neutral, and what their surfaces leave out. She is open to collaborations that push this practice further.`}
                 </p>
               </div>
             </div>
