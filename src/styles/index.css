@@ -27,11 +27,11 @@ img {
 .filter-row::-webkit-scrollbar { display: none; }
 .filter-row > button { flex: none; }
 
-/* Mobile: one type style everywhere — Regular 16px, black, no bold or colour.
+/* Mobile project page: one type style — Regular 14px, black, no bold or colour.
    States that used grey now use 40% opacity instead. */
 .m-type, .m-type * {
-  font-size: 16px !important;
-  line-height: 20.8px !important;
+  font-size: 14px !important;
+  line-height: 1.4 !important;
   font-weight: 400 !important;
   letter-spacing: -0.0762px !important;
   color: #000 !important;
@@ -42,3 +42,5 @@ img {
 /* Content settling in after a toggle opens (mobile About) */
 @keyframes work-fade-in { from { opacity: 0; } to { opacity: 1; } }
 .work-fade-in { animation: work-fade-in 0.4s ease both; }
+/* Mobile project title stays larger than the 14px body text */
+.m-type .m-title { font-size: 22px !important; line-height: 26px !important; letter-spacing: -0.0528px !important; }

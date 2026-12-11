@@ -380,14 +380,21 @@ export function ProjectDetailPage({ project }: { project: Project }) {
 
       {/* ── Right panel (images) ── */}
       <div style={{ flex: 1, overflowY: "auto", display: "flex", flexDirection: "column", minWidth: 0 }}>
-        <div style={{ padding: "0 20px", paddingBottom: "40px" }}>
-          <div style={{ height: "12px" }} />
+        <div style={{ padding: isMobile ? "0 12px" : "0 20px", paddingBottom: "40px" }}>
+          <div style={{ height: isMobile ? "16px" : "12px" }} />
 
           {!project.hidden && (
-            <h1 style={{
-              ...font(isMobile ? 32 : 52, { fontWeight: 400, letterSpacing: "-0.13px", color: "#111", lineHeight: "1.05", wordBreak: "break-word" }),
-              margin: 0, marginBottom: isMobile ? "20px" : "0",
-            }}>
+            <h1
+              className={isMobile ? "m-title" : undefined}
+              style={isMobile ? {
+                // Mobile: 22px title, 16px above the first image
+                ...font(22, { fontWeight: 400, letterSpacing: "-0.0528px", color: "black", lineHeight: "26px", wordBreak: "break-word" }),
+                margin: 0, marginBottom: "16px", paddingLeft: "3px",
+              } : {
+                ...font(52, { fontWeight: 400, letterSpacing: "-0.13px", color: "#111", lineHeight: "1.05", wordBreak: "break-word" }),
+                margin: 0,
+              }}
+            >
               {project.projectName}
             </h1>
           )}

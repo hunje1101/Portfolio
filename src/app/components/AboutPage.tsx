@@ -113,7 +113,7 @@ function MobileCv({ title, rows }: { title: string; rows: CvRow[] }) {
 export function MobileAbout({ introOpen, bioOpen, email }: { introOpen: boolean; bioOpen: boolean; email: string }) {
   const contactText: React.CSSProperties = m12Text;
   return (
-    <div style={{ padding: "8px 12px 40px", display: "flex", flexDirection: "column", gap: "36px" }}>
+    <div style={{ padding: "16px 12px 40px", display: "flex", flexDirection: "column", gap: "36px" }}>
       <div style={{ display: "flex", flexDirection: "column" }}>
         <p style={contactText}>Contact for inquiry</p>
         <a href={`mailto:${email}`} style={{ ...contactText, textDecoration: "none" }}>
