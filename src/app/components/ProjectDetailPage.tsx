@@ -23,10 +23,24 @@ const getVimeoEmbedUrl = (src: string) => {
     : src;
 };
 
-/* ── Shared text styles ── */
+/* ── Line chevron (0.8 stroke), "<" when the overview is closed, ">" when open ── */
 
-/** Accent for headings and **highlighted** text (was semibold) */
-const ACCENT = "#00DA99";
+function LineChevron({ pointing }: { pointing: "left" | "right" }) {
+  return (
+    <svg
+      width="7"
+      height="13"
+      viewBox="0 0 7 13"
+      fill="none"
+      aria-hidden="true"
+      style={{ display: "block", flex: "none", transform: pointing === "right" ? "scaleX(-1)" : undefined }}
+    >
+      <path d="M6.5 0.5L0.7 6.5L6.5 12.5" stroke="currentColor" strokeWidth="0.8" />
+    </svg>
+  );
+}
+
+/* ── Shared text styles ── */
 
 const font = (size: number, extra?: React.CSSProperties): React.CSSProperties => ({
   fontFamily: "'Switzer', sans-serif",
@@ -42,7 +56,7 @@ const font = (size: number, extra?: React.CSSProperties): React.CSSProperties =>
 function renderLine(text: string) {
   return text.split(/(\*\*.*?\*\*)/g).map((part, i) =>
     part.startsWith("**") && part.endsWith("**")
-      ? <span key={i} className="accent" style={{ fontWeight: 400, color: ACCENT }}>{part.slice(2, -2)}</span>
+      ? <span key={i}>{part.slice(2, -2)}</span>
       : <span key={i}>{part}</span>
   );
 }
@@ -195,7 +209,7 @@ function OverviewContent({ project, paragraphs, showKorean, hasKorean, onToggleL
       {/* Header */}
       <div style={{ marginBottom: "20px" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-          <span className="accent" style={font(titleSize, { fontWeight: 400, color: ACCENT })}>Project Overview</span>
+          <span style={font(titleSize)}>Project Overview</span>
           <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
             {hasKorean && (
               <button
@@ -317,7 +331,12 @@ export function ProjectDetailPage({ project }: { project: Project }) {
   const toggleLang = () => setShowKorean(v => !v);
   const closePanel = () => { setOverviewOpen(false); setDividerHovered(false); };
 
-  const buttonLabel = overviewOpen ? "> Project Overview ×" : "< Project Overview +";
+  const buttonLabel = (
+    <span style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}>
+      <LineChevron pointing={overviewOpen ? "right" : "left"} />
+      {overviewOpen ? "Project Overview ×" : "Project Overview +"}
+    </span>
+  );
 
   return (
     <div style={{ display: "flex", flexDirection: "row", height: "100%", width: "100%", fontFamily: "'Switzer', sans-serif", overflow: "hidden" }}>
@@ -415,7 +434,7 @@ export function ProjectDetailPage({ project }: { project: Project }) {
           <button
             onClick={() => setOverviewOpen(o => !o)}
             style={{
-              position: "fixed", bottom: "20px", right: "42px", zIndex: 100,
+              position: "fixed", bottom: "20px", left: "50%", transform: "translateX(-50%)", zIndex: 100, whiteSpace: "nowrap",
               ...font(14, { fontWeight: 400, color: "#333" }),
               backgroundColor: overviewOpen ? "rgba(0,0,0,0.1)" : "rgba(255,255,255,0.4)",
               backdropFilter: "blur(20px) saturate(1.2)",
