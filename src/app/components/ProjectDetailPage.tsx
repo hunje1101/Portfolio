@@ -23,7 +23,7 @@ const getVimeoEmbedUrl = (src: string) => {
     : src;
 };
 
-/* ── Line chevron (0.8 stroke), "<" when the overview is closed, ">" when open ── */
+/* ── Line chevron (0.8 stroke), same rule as the tree: "›" when the overview is closed, "‹" when open ── */
 
 function LineChevron({ pointing }: { pointing: "left" | "right" }) {
   return (
@@ -333,7 +333,7 @@ export function ProjectDetailPage({ project }: { project: Project }) {
 
   const buttonLabel = (
     <span style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}>
-      <LineChevron pointing={overviewOpen ? "right" : "left"} />
+      <LineChevron pointing={overviewOpen ? "left" : "right"} />
       {overviewOpen ? "Project Overview ×" : "Project Overview +"}
     </span>
   );
@@ -347,7 +347,7 @@ export function ProjectDetailPage({ project }: { project: Project }) {
           width: (!isMobile && overviewOpen) ? "calc(50% - 6px)" : "0%",
           minWidth: (!isMobile && overviewOpen) ? "calc(50% - 6px)" : "0%",
           overflow: "hidden", transition: "width 0.4s ease, min-width 0.4s ease",
-          backgroundColor: "white", display: "flex", flexDirection: "column",
+          backgroundColor: "#fbfbfb", display: "flex", flexDirection: "column",
         }}
       >
         <div style={{ width: "100%", padding: "12px 20px 40px 20px", overflowY: "auto", height: "100%", boxSizing: "border-box" }}>
@@ -388,10 +388,10 @@ export function ProjectDetailPage({ project }: { project: Project }) {
               className={isMobile ? "m-title" : undefined}
               style={isMobile ? {
                 // Mobile: 22px title, 16px above the first image
-                ...font(22, { fontWeight: 400, letterSpacing: "-0.0528px", color: "black", lineHeight: "26px", wordBreak: "break-word" }),
+                ...font(22, { fontWeight: 500, letterSpacing: "-0.0528px", color: "black", lineHeight: "26px", wordBreak: "break-word" }),
                 margin: 0, marginBottom: "16px", paddingLeft: "3px",
               } : {
-                ...font(52, { fontWeight: 400, letterSpacing: "-0.13px", color: "#111", lineHeight: "1.05", wordBreak: "break-word" }),
+                ...font(52, { fontWeight: 500, letterSpacing: "-0.13px", color: "#111", lineHeight: "1.05", wordBreak: "break-word" }),
                 margin: 0,
               }}
             >

@@ -6,6 +6,8 @@ import chevron from "../../assets/chevron.svg";
 const REVEAL_MS = 550;
 const REVEAL_EASE = "cubic-bezier(0.4, 0, 0.2, 1)";
 export const LINE_REVEAL_MS = REVEAL_MS;
+/** After content has folded into its line, the empty space closes over this long */
+export const FOLD_COLLAPSE_MS = 300;
 
 /* ── Desktop layout measurements (designed at a 1512px wide window) ── */
 export const NAME_COL_W = 187;
@@ -37,23 +39,26 @@ const resetButton: CSSProperties = {
   cursor: "pointer",
 };
 
-/** `[label]` with a chevron — ">" when open, "<" when closed (dimmed). */
+/** `[label]` with a sideways chevron — "›" when closed (dimmed, click to unfold), "‹" when open (click to fold back). */
 export function Toggle({
   label,
   open,
   onToggle,
+  dim,
   style,
 }: {
   label: string;
   open: boolean;
   onToggle: () => void;
+  /** Force 40% without turning the chevron (defaults to dim when closed) */
+  dim?: boolean;
   style?: CSSProperties;
 }) {
   return (
     <button
       type="button"
       onClick={onToggle}
-      className="dim-btn"
+      className="tree-toggle"
       aria-expanded={open}
       style={{
         ...resetButton,
@@ -61,8 +66,8 @@ export function Toggle({
         alignItems: "center",
         gap: "11px",
         height: "21px",
-        opacity: open ? 1 : DIM,
-        transition: "opacity 0.25s ease",
+        // Colour changes the moment it is clicked; the chevron and line follow
+        opacity: (dim ?? !open) ? DIM : 1,
         ...style,
       }}
     >
@@ -76,7 +81,8 @@ export function Toggle({
             display: "block",
             maxWidth: "none",
             flex: "none",
-            transform: `rotate(${open ? -90 : 90}deg)`,
+            // The asset points down: turned to "‹" when open, "›" when closed
+            transform: `rotate(${open ? 90 : -90}deg)`,
             transition: "transform 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
           }}
         />
@@ -132,18 +138,32 @@ const ellipsis: CSSProperties = {
  * column is half the table plus that indent: [Categories] lines up with the
  * categories column below.
  */
-export function CategoryHeaderRow({ toggle }: { toggle: ReactNode }) {
+/**
+ * [Title] toggle with the [Categories] column header beside it. The header
+ * belongs to the table: when [Title] closes it slides left under the toggle
+ * and fades, together with the rows folding into the line.
+ */
+export function CategoryHeaderRow({ toggle, open = true }: { toggle: ReactNode; open?: boolean }) {
+  const move = `left ${REVEAL_MS}ms ${REVEAL_EASE}`;
   return (
-    <div
-      style={{
-        display: "grid",
-        gridTemplateColumns: `calc(50% + ${TREE_INDENT / 2}px) minmax(0, 1fr)`,
-        alignItems: "center",
-        paddingTop: "7px",
-      }}
-    >
-      <div>{toggle}</div>
-      <span style={{ ...ellipsis, lineHeight: "20.8px" }}>[Categories]</span>
+    <div style={{ position: "relative", paddingTop: "7px", height: "28px", boxSizing: "border-box" }}>
+      <div style={{ position: "relative", zIndex: 1, display: "inline-block", background: "#fbfbfb" }}>{toggle}</div>
+      <span
+        aria-hidden={!open}
+        style={{
+          ...ellipsis,
+          lineHeight: "20.8px",
+          position: "absolute",
+          top: "7px",
+          left: open ? `calc(50% + ${TREE_INDENT / 2}px)` : "0px",
+          maxWidth: `calc(50% - ${TREE_INDENT / 2}px)`,
+          opacity: open ? 1 : 0,
+          transition: open ? `${move}, opacity 0.3s ease` : `${move}, opacity 0.3s ease 0.1s`,
+          pointerEvents: "none",
+        }}
+      >
+        [Categories]
+      </span>
     </div>
   );
 }
@@ -313,7 +333,10 @@ function useInnerWidth(subtract: number) {
   return [ref, w] as const;
 }
 
-/** Window that grows to the right of a line / folds back into it. */
+/**
+ * Window on the right of a line. Closing, its content slides left into the
+ * line and vanishes there; opening, it slides back out of the line.
+ */
 function FoldWindow({ open, width, children }: { open: boolean; width?: number; children: ReactNode }) {
   return (
     <div style={{ width: open ? "100%" : "0%", overflow: "hidden", transition: `width ${REVEAL_MS}ms ${REVEAL_EASE}` }}>
@@ -321,10 +344,10 @@ function FoldWindow({ open, width, children }: { open: boolean; width?: number; 
         style={{
           width,
           opacity: open ? 1 : 0,
-          transform: open ? "translateX(0)" : "translateX(-20px)",
+          transform: open ? "translateX(0)" : "translateX(-100%)",
           transition: open
-            ? "opacity 0.4s ease 0.15s, transform 0.4s ease 0.15s"
-            : "opacity 0.3s ease, transform 0.3s ease",
+            ? `transform ${REVEAL_MS}ms ${REVEAL_EASE}, opacity 0.3s ease`
+            : `transform ${REVEAL_MS}ms ${REVEAL_EASE}, opacity 0.3s ease 0.25s`,
         }}
       >
         {children}
@@ -341,67 +364,68 @@ function FoldWindow({ open, width, children }: { open: boolean; width?: number; 
 export function FoldBranch({ open, holdLine = false, children }: { open: boolean; holdLine?: boolean; children: ReactNode }) {
   const [rendered, setRendered] = useState(open);
   const [expanded, setExpanded] = useState(open);
+  // Height: opens straight away, closes only after the content has folded into the line
+  const [tall, setTall] = useState(open);
   const [ref, innerW] = useInnerWidth(TREE_INDENT);
 
   useEffect(() => {
     if (open) {
       setRendered(true);
+      setTall(true);
       const t = setTimeout(() => setExpanded(true), 30);
       return () => clearTimeout(t);
     }
     setExpanded(false);
-    const t = setTimeout(() => setRendered(false), REVEAL_MS);
-    return () => clearTimeout(t);
+    const t1 = setTimeout(() => setTall(false), REVEAL_MS);
+    const t2 = setTimeout(() => setRendered(false), REVEAL_MS + FOLD_COLLAPSE_MS);
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+    };
   }, [open]);
 
   if (!rendered && !holdLine) return null;
   return (
-    <div ref={ref}>
-      <Branch>
-        <FoldWindow open={expanded} width={innerW}>
-          {rendered ? children : null}
-        </FoldWindow>
-      </Branch>
+    <div
+      style={{
+        display: "grid",
+        gridTemplateRows: tall || holdLine ? "1fr" : "0fr",
+        transition: `grid-template-rows ${FOLD_COLLAPSE_MS}ms ${REVEAL_EASE}`,
+      }}
+    >
+      <div ref={ref} style={{ minHeight: 0, overflow: "hidden" }}>
+        <Branch>
+          <FoldWindow open={expanded} width={innerW}>
+            {rendered ? children : null}
+          </FoldWindow>
+        </Branch>
+      </div>
     </div>
   );
 }
 
 /**
- * The [Index] view coming out of the [Selected] line.
+ * The [Whole Archive] view coming out of the [Selected] line.
  * Closed: [Selected] and its line sit where they are on the home view (left).
- * Open: the label and line travel together to the right edge and all projects
- * are revealed behind them.
+ * Open: [Selected] stays put at 40%; only its line travels to the right edge,
+ * revealing all projects behind it on the rows below.
  */
+/** Height of the [Selected] row: 7px above + 21px toggle + 8px to the content below */
+const SELECTED_ROW_H = 36;
+
 export function LineReveal({ open, header, children }: { open: boolean; header: ReactNode; children: ReactNode }) {
   const [ref, innerW] = useInnerWidth(CONTENT_PAD_RIGHT);
-  const headerRef = useRef<HTMLDivElement>(null);
-  const [headerW, setHeaderW] = useState(0);
-  useLayoutEffect(() => {
-    if (headerRef.current) setHeaderW(headerRef.current.offsetWidth);
-  }, []);
 
   return (
     <div ref={ref} style={{ position: "relative", paddingRight: `${CONTENT_PAD_RIGHT}px` }}>
-      {/* [Selected] label: starts on the left like the home view, ends right-aligned to the line (+2px) */}
-      <div
-        ref={headerRef}
-        style={{
-          position: "absolute",
-          top: "7px",
-          left: open ? `calc(100% - ${headerW - 2}px)` : "0px",
-          zIndex: 1,
-          background: "#fbfbfb",
-          transition: `left ${REVEAL_MS}ms ${REVEAL_EASE}`,
-        }}
-      >
-        {header}
-      </div>
+      {/* [Selected] label stays where it is on the home view (dimmed); only its line travels */}
+      <div style={{ position: "absolute", top: "7px", left: 0, zIndex: 1 }}>{header}</div>
 
       {/* The travelling line */}
       <div
         style={{
           position: "absolute",
-          top: "36px",
+          top: `${SELECTED_ROW_H}px`,
           bottom: 0,
           width: "0.8px",
           background: "black",
@@ -411,7 +435,10 @@ export function LineReveal({ open, header, children }: { open: boolean; header: 
         }}
       />
 
-      <FoldWindow open={open} width={innerW}>{children}</FoldWindow>
+      {/* [Selected] keeps its own row (as on the home view); the full list starts on the row below, like [Title] did */}
+      <div style={{ paddingTop: `${SELECTED_ROW_H}px` }}>
+        <FoldWindow open={open} width={innerW}>{children}</FoldWindow>
+      </div>
     </div>
   );
 }
