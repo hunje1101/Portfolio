@@ -16,3 +16,30 @@ img {
   user-select: none;
   -webkit-user-select: none;
 }
+/* Unselected items sit at 40% and come forward on hover */
+.dim-btn { transition: opacity 0.25s ease; }
+.dim-btn:hover { opacity: 1 !important; }
+.dim-btn:focus { outline: none; }
+.dim-btn:focus-visible { opacity: 1 !important; text-decoration: underline; text-underline-offset: 3px; }
+
+/* Filter row scrolls sideways on narrow windows, without a visible scrollbar */
+.filter-row { scrollbar-width: none; }
+.filter-row::-webkit-scrollbar { display: none; }
+.filter-row > button { flex: none; }
+
+/* Mobile: one type style everywhere — Regular 16px, black, no bold or colour.
+   States that used grey now use 40% opacity instead. */
+.m-type, .m-type * {
+  font-size: 16px !important;
+  line-height: 20.8px !important;
+  font-weight: 400 !important;
+  letter-spacing: -0.0762px !important;
+  color: #000 !important;
+}
+/* Text sitting on a darkened photo stays readable */
+.m-type .keep-white { color: #fff !important; }
+.m-type .accent { color: #00DA99 !important; }
+
+/* Content settling in after a toggle opens (mobile About) */
+@keyframes work-fade-in { from { opacity: 0; } to { opacity: 1; } }
+.work-fade-in { animation: work-fade-in 0.4s ease both; }
