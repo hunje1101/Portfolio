@@ -175,6 +175,20 @@ export function ProjectTable({ rows }: { rows: TableRow[] }) {
 }
 
 /** Left column: name, contact, social links. */
+/** Status pills under "Announcement" in the left column — edit the labels here. */
+const ANNOUNCEMENTS = [
+  {
+    label: "Website WIP",
+    background:
+      "linear-gradient(0deg, rgb(255, 229, 0) 5.7692%, rgba(255, 229, 0, 0) 91.708%, rgb(255, 229, 0) 125%), linear-gradient(90deg, rgb(255, 254, 227) 0%, rgb(255, 254, 227) 100%)",
+  },
+  {
+    label: "Practice Research WIP",
+    background:
+      "linear-gradient(0deg, rgb(0, 255, 17) 5.7692%, rgba(155, 239, 7, 0.391) 82.477%, rgba(255, 229, 0, 0) 91.708%, rgb(0, 255, 17) 110.01%), linear-gradient(90deg, rgb(255, 254, 227) 0%, rgb(255, 254, 227) 100%)",
+  },
+];
+
 export function NameColumn() {
   return (
     <aside
@@ -199,7 +213,7 @@ export function NameColumn() {
         <span style={{ ...text18, letterSpacing: 0, whiteSpace: "nowrap" }}>EUNJE HEO</span>
       </div>
 
-      <div style={{ padding: "29px 20px 0", width: 146 + 40, boxSizing: "border-box" }}>
+      <div style={{ padding: "5px 20px 0", width: 146 + 40, boxSizing: "border-box" }}>
         <div style={{ ...text12, height: "15px", display: "flex", alignItems: "center", marginBottom: "-2px" }}>
           Contact for inquiry
         </div>
@@ -213,6 +227,47 @@ export function NameColumn() {
           </span>
         </a>
       </div>
+
+      {/* Announcement: rule across the column, centred underlined label, status pills */}
+      <div style={{ position: "absolute", top: "100px", left: 0, right: 0, borderTop: "0.8px solid black" }} />
+      <div
+        style={{
+          ...text12,
+          position: "absolute",
+          top: "113px",
+          left: 0,
+          right: 0,
+          height: "15px",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        Announcement
+      </div>
+      <div style={{ position: "absolute", top: "129px", left: "51px", width: "85px", borderTop: "0.8px solid black" }} />
+      {ANNOUNCEMENTS.map((a, i) => (
+        <div
+          key={a.label}
+          style={{
+            ...text12,
+            lineHeight: "16px",
+            position: "absolute",
+            top: `${145 + i * 27}px`,
+            left: "20px",
+            width: "147px",
+            height: "21px",
+            borderRadius: "100px",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            whiteSpace: "nowrap",
+            backgroundImage: a.background,
+          }}
+        >
+          {a.label}
+        </div>
+      ))}
 
       <div style={{ position: "absolute", left: 20, right: 18, bottom: 12, display: "flex", justifyContent: "space-between" }}>
         <a href="https://www.behance.net/eunje_heo" target="_blank" rel="noopener noreferrer" style={{ ...text12, textDecoration: "none" }}>

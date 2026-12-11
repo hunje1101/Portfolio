@@ -471,7 +471,7 @@ export default function App() {
               onAbout={() => navigateTo("About")}
               onWork={() => navigateTo(currentProject ? workPageM : "Home")}
             />
-            <Breadcrumb crumbs={crumbs} />
+            <Breadcrumb crumbs={crumbs} besideFilter={!isAboutM && !currentProject} />
             {!isAboutM && !currentProject && (
               <FilterDropdown
                 options={filterCategories.map((c) => c.label)}
@@ -490,7 +490,7 @@ export default function App() {
             <ProjectDetailPage project={currentProject} />
           </div>
         ) : (
-          <div style={{ padding: `8px ${M_PAD}px 24px`, display: "flex", flexDirection: "column", gap: "16px" }}>
+          <div style={{ padding: `16px ${M_PAD}px 24px`, display: "flex", flexDirection: "column", gap: "16px" }}>
             {filteredProjects.map((project, index) => (
               <ProjectCard
                 key={project._key}

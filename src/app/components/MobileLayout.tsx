@@ -70,16 +70,17 @@ export function MobileNav({ onHome, onAbout, onWork }: { onHome: () => void; onA
 /* ── Breadcrumb: > WORK > All > Selected ── */
 export type Crumb = { label: string; dim?: boolean; onClick?: () => void };
 
-export function Breadcrumb({ crumbs }: { crumbs: Crumb[] }) {
+/** `besideFilter`: leave room for the ▼ [All] filter on the right; otherwise run to the right margin. */
+export function Breadcrumb({ crumbs, besideFilter = true }: { crumbs: Crumb[]; besideFilter?: boolean }) {
   return (
-    <div style={{ position: "absolute", top: "71px", left: `${M_PAD}px`, right: "90px", display: "flex", alignItems: "center", gap: "12px", overflow: "hidden" }}>
+    <div style={{ position: "absolute", top: "70px", left: `${M_PAD}px`, right: besideFilter ? "90px" : `${M_PAD}px`, display: "flex", alignItems: "center", gap: "12px", overflow: "hidden" }}>
       {crumbs.map((c, i) => (
         <button
           key={i}
           type="button"
           onClick={c.onClick}
           disabled={!c.onClick}
-          style={{ ...resetButton, display: "flex", alignItems: "center", gap: "12px", minWidth: 0, cursor: c.onClick ? "pointer" : "default" }}
+          style={{ ...resetButton, display: "flex", alignItems: "center", gap: "12px", minWidth: 0, flex: i === crumbs.length - 1 ? "0 1 auto" : "none", cursor: c.onClick ? "pointer" : "default" }}
         >
           {/* A down chevron (12×6) turned -90° → ">" in a 6×12 box */}
           <span style={{ width: "6px", height: "12px", flex: "none", display: "flex", alignItems: "center", justifyContent: "center" }}>
@@ -136,7 +137,7 @@ export function FilterDropdown({
   }, [open]);
 
   return (
-    <div ref={ref} style={{ position: "absolute", top: "71px", right: `${M_PAD}px`, zIndex: 5 }}>
+    <div ref={ref} style={{ position: "absolute", top: "70px", right: `${M_PAD}px`, zIndex: 5 }}>
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
