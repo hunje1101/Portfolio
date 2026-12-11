@@ -8,7 +8,7 @@ import { RipOffIntro } from "./components/splash";
 import { projects, Project } from "../content/projects";
 import {
   Toggle, Branch, ProjectTable, CategoryHeaderRow, NameColumn, AboutColumn, LineReveal, FoldBranch,
-  TREE_INDENT, HEADER_H, CONTENT_PAD_RIGHT, DIM, LINE_REVEAL_MS, text16, text18,
+  TREE_INDENT, HEADER_H, CONTENT_PAD_RIGHT, DIM, LINE_REVEAL_MS, FOLD_COLLAPSE_MS, text16, text18,
 } from "./components/WorkTree";
 
 function seededRandom(seed: number) {
@@ -185,14 +185,15 @@ export default function App() {
     );
   }, [activeFilter, currentPage]);
 
-  /* ═══ Desktop: column layout with [Index] › [Selected] › [Title] tree ═══ */
+  /* ═══ Desktop: column layout with [Whole Archive] › [Selected] › [Title] tree ═══ */
   const [allOpen, setAllOpen] = useState(true);
   const [titleOpen, setTitleOpen] = useState(true);
-  /* [Index] view opens out of the [Selected] line right after it mounts */
+  /* [Whole Archive] view opens out of the [Selected] line right after it mounts */
   const [allRevealed, setAllRevealed] = useState(false);
-  /* [Selected] folds in place; before switching to [Index] its content folds into its line first */
-  const [selectedExpanded, setSelectedExpanded] = useState(true);
+  /* Returning home: [Selected]'s content mounts folded (line held), then unfolds */
   const [selectedFolding, setSelectedFolding] = useState(false);
+  /* Leaving the Whole Archive view: [Selected] turns 100% at once, before its line travels back */
+  const [archiveLeaving, setArchiveLeaving] = useState(false);
   const busyRef = useRef(false);
   /* Mobile About breadcrumb toggles */
   const [mIntroOpen, setMIntroOpen] = useState(true);
@@ -208,9 +209,9 @@ export default function App() {
   }, [currentPage]);
 
   /*
-   * [Index] from the home view: ① [Selected]'s content folds into its line,
-   * ② [Selected] and the line travel right while all projects come out behind.
-   * [Index] inside the Index view just folds/unfolds it.
+   * [Whole Archive] (or closing [Selected]) from the home view: straight away
+   * [Selected] drops to 40% and its line travels right, revealing all projects.
+   * [Whole Archive] inside the Whole Archive view just folds/unfolds it.
    */
   const openAllView = useCallback(() => {
     if (busyRef.current) return;
@@ -218,30 +219,20 @@ export default function App() {
       setAllOpen((o) => !o);
       return;
     }
-    busyRef.current = true;
-    const go = () => {
-      busyRef.current = false;
-      setSelectedFolding(false);
-      setAllOpen(true);
-      navigateTo("All Projects");
-    };
-    if (selectedExpanded) {
-      setSelectedFolding(true);
-      setTimeout(go, LINE_REVEAL_MS);
-    } else {
-      go();
-    }
-  }, [currentPage, selectedExpanded, navigateTo]);
+    setAllOpen(true);
+    navigateTo("All Projects");
+  }, [currentPage, navigateTo]);
 
   /* Back to the home view: the reverse — line travels left folding all projects in, then [Selected] unfolds */
   const closeAllView = useCallback(() => {
     if (busyRef.current) return;
     busyRef.current = true;
+    setArchiveLeaving(true);
     setAllRevealed(false);
     setTimeout(() => {
       busyRef.current = false;
-      // Mount the home view folded (line held in place), then unfold — the label stays fully open throughout
-      setSelectedExpanded(true);
+      setArchiveLeaving(false);
+      // Mount the home view folded (line held in place), then unfold
       setSelectedFolding(true);
       navigateTo("Home");
       setTimeout(() => setSelectedFolding(false), 30);
@@ -313,34 +304,42 @@ export default function App() {
     const titleSection = (
       <>
         <CategoryHeaderRow
+          open={titleOpen}
           toggle={<Toggle label="Title" open={titleOpen} onToggle={() => setTitleOpen((o) => !o)} />}
         />
-        <Branch>
-          {titleOpen && (
-            <ProjectTable
-              rows={filteredProjects.map((p) => ({
-                key: p._key,
-                title: p.projectName,
-                categories: categoriesOf(p),
-                onClick: isClickable(p) ? () => navigateTo(currentPage, p) : undefined,
-              }))}
-            />
-          )}
-          <div style={{ paddingTop: titleOpen ? "40px" : "7px" }}>{grid}</div>
-        </Branch>
+        {/* [Title] folds only the list; the images below belong to the level above */}
+        <FoldBranch open={titleOpen}>
+          <ProjectTable
+            rows={filteredProjects.map((p) => ({
+              key: p._key,
+              title: p.projectName,
+              categories: categoriesOf(p),
+              onClick: isClickable(p) ? () => navigateTo(currentPage, p) : undefined,
+            }))}
+          />
+        </FoldBranch>
+        <div
+          style={{
+            paddingTop: titleOpen ? "40px" : "24px",
+            transition: `padding-top ${FOLD_COLLAPSE_MS}ms ease ${titleOpen ? 0 : LINE_REVEAL_MS}ms`,
+          }}
+        >
+          {grid}
+        </div>
       </>
     );
 
     const workTree = (
       <div style={{ padding: `0 ${CONTENT_PAD_RIGHT}px 0 ${TREE_INDENT}px` }}>
-        <Toggle label="Index" open={allOpen} onToggle={openAllView} />
+        <Toggle label="Whole Archive" open={allOpen} onToggle={openAllView} />
         {allOpen && (
           selectedOpen ? (
             <Branch>
               <div style={{ paddingTop: "7px" }}>
-                <Toggle label="Selected" open={selectedExpanded} onToggle={() => setSelectedExpanded((o) => !o)} />
+                {/* Closing [Selected] is the same as opening [Whole Archive]: it drops to 40% and its line travels right */}
+                <Toggle label="Selected" open onToggle={openAllView} />
               </div>
-              <FoldBranch open={selectedExpanded && !selectedFolding} holdLine={selectedFolding}>
+              <FoldBranch open={!selectedFolding} holdLine={selectedFolding}>
                 {titleSection}
               </FoldBranch>
             </Branch>
@@ -349,7 +348,7 @@ export default function App() {
               {/* [Selected] and its line travel to the right edge and all projects come out behind them */}
               <LineReveal
                 open={allRevealed}
-                header={<Toggle label="Selected" open={!allRevealed} onToggle={closeAllView} />}
+                header={<Toggle label="Selected" open={!allRevealed} dim={!archiveLeaving} onToggle={closeAllView} />}
               >
                 {titleSection}
               </LineReveal>
@@ -448,7 +447,7 @@ export default function App() {
         ]
       : [
           { label: "WORK", onClick: () => navigateTo("Home") },
-          { label: "Index", onClick: () => navigateTo("All Projects") },
+          { label: "Whole Archive", onClick: () => navigateTo("All Projects") },
           { label: "Selected", dim: !selectedOnM, onClick: () => navigateTo(selectedOnM ? "All Projects" : "Home") },
         ];
 

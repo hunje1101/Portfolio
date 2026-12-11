@@ -22,6 +22,12 @@ img {
 .dim-btn:focus { outline: none; }
 .dim-btn:focus-visible { opacity: 1 !important; text-decoration: underline; text-underline-offset: 3px; }
 
+/* Tree toggles ([Whole Archive], [Selected], [Title]…): the 100%/40% state changes
+   the instant they are clicked and is never masked by hover — hover only underlines. */
+.tree-toggle:focus { outline: none; }
+.tree-toggle:hover > span:last-child,
+.tree-toggle:focus-visible > span:last-child { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 0.8px; }
+
 /* Filter row scrolls sideways on narrow windows, without a visible scrollbar */
 .filter-row { scrollbar-width: none; }
 .filter-row::-webkit-scrollbar { display: none; }
@@ -42,5 +48,5 @@ img {
 /* Content settling in after a toggle opens (mobile About) */
 @keyframes work-fade-in { from { opacity: 0; } to { opacity: 1; } }
 .work-fade-in { animation: work-fade-in 0.4s ease both; }
-/* Mobile project title stays larger than the 14px body text */
-.m-type .m-title { font-size: 22px !important; line-height: 26px !important; letter-spacing: -0.0528px !important; }
+/* Mobile project title stays larger (and Medium) against the 14px body text */
+.m-type .m-title { font-size: 22px !important; line-height: 26px !important; font-weight: 500 !important; letter-spacing: -0.0528px !important; }
