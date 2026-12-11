@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback, useEffect } from "react";
-import { ImageWithFallback } from "./figma/ImageWithFallback";
+import { ImageWithFallback } from "./ImageWithFallback";
 
 const isVideoSrc = (src: string) => /\.(mp4|webm|mov)(\?.*)?$/i.test(src);
 
@@ -57,6 +57,7 @@ interface ProjectCardProps {
 /* Maps filter labels to the tag substrings they match */
 const filterTagMap: Record<string, string[]> = {
   "Brand Identity": ["Brand Identity"],
+  "Identity": ["Brand Identity", "Identity"],
   "Editorial": ["Editorial"],
   "Graphic": ["Graphic"],
   "Space": ["Space"],
@@ -81,9 +82,7 @@ export function ProjectCard({ year, projectName, type, tags, image, award = fals
   const [delayedForceFlip, setDelayedForceFlip] = useState(false);
   const [showInfo, setShowInfo] = useState(false);
   const [showTags, setShowTags] = useState(false);
-  const [showImage, setShowImage] = useState(false);
   const [particles, setParticles] = useState<Particle[]>([]);
-  const [imageOffset, setImageOffset] = useState({ x: 0, y: 0 });
   const [cursorPos, setCursorPos] = useState<{ x: number; y: number } | null>(null);
   const [mobileFlipState, setMobileFlipState] = useState<"idle" | "black" | "flipped">(forceFlipped ? "black" : "idle");
   const [mobileTransition, setMobileTransition] = useState(false);
@@ -125,7 +124,6 @@ export function ProjectCard({ year, projectName, type, tags, image, award = fals
           setSpinCount(c => c + 1);
         } else {
           setDelayedForceFlip(true);
-          setShowImage(true);
           const t1 = setTimeout(() => setShowTags(true), 200 + flipDelay * 0.3);
           const t2 = setTimeout(() => setShowInfo(true), 350 + flipDelay * 0.3);
           timeoutsRef.current.push(t1, t2);
@@ -137,7 +135,6 @@ export function ProjectCard({ year, projectName, type, tags, image, award = fals
         setDelayedForceFlip(false);
         setShowInfo(false);
         setShowTags(false);
-        setShowImage(false);
       }
     }
   }, [forceFlipped, flipDelay, keyColor]);
@@ -176,7 +173,6 @@ export function ProjectCard({ year, projectName, type, tags, image, award = fals
     generateParticles();
     const t1 = setTimeout(() => setShowTags(true), 200);
     const t2 = setTimeout(() => setShowInfo(true), 350);
-    setShowImage(true);
     timeoutsRef.current = [t1, t2];
   };
 
@@ -185,8 +181,6 @@ export function ProjectCard({ year, projectName, type, tags, image, award = fals
     setIsHoverFlipped(false);
     setShowInfo(false);
     setShowTags(false);
-    setShowImage(false);
-    setImageOffset({ x: 0, y: 0 });
     setCursorPos(null);
     if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
     setParticles([]);
@@ -200,13 +194,6 @@ export function ProjectCard({ year, projectName, type, tags, image, award = fals
     setCursorPos({
       x: e.clientX - rect.left,
       y: e.clientY - rect.top,
-    });
-    if (!isFlipped) return;
-    const centerX = rect.left + rect.width / 2;
-    const centerY = rect.top + rect.height / 2;
-    setImageOffset({
-      x: -((e.clientX - centerX) / rect.width) * 12,
-      y: -((e.clientY - centerY) / rect.height) * 12,
     });
   };
 
@@ -253,7 +240,7 @@ export function ProjectCard({ year, projectName, type, tags, image, award = fals
         {/* Flip container */}
         <div
           className="w-full relative"
-          style={{ aspectRatio: imgRatio, borderRadius: "2px", overflow: "hidden", cursor: onProjectClick ? "pointer" : "default" }}
+          style={{ aspectRatio: imgRatio, overflow: "hidden", cursor: onProjectClick ? "pointer" : "default" }}
           onClick={wip ? undefined : onProjectClick}
         >
           {isIdle ? (
@@ -321,6 +308,7 @@ export function ProjectCard({ year, projectName, type, tags, image, award = fals
               style={{ backgroundColor: "rgba(0,0,0,0.3)", zIndex: 20 }}
             >
               <span
+                className="keep-white"
                 style={{
                   fontFamily: "'Switzer', sans-serif",
                   fontSize: "18px",
@@ -336,35 +324,36 @@ export function ProjectCard({ year, projectName, type, tags, image, award = fals
           )}
         </div>
 
-        {/* Info below image — centered */}
+        {/* Info below image — centered: client (70%) over title */}
         <div
-          className="flex flex-col items-center py-[12px]"
+          className="flex flex-col items-center"
           style={{
-            gap: "2px",
+            paddingTop: "8px",
             opacity: isFlippedOrIdle ? 1 : 0,
             transition: mobileTransition ? "opacity 0.3s ease 0.3s" : "none",
           }}
         >
-          <span
+          {type !== "Personal" && <span
             style={{
               fontFamily: "'Switzer', sans-serif",
               fontSize: "14px",
-              fontWeight: 500,
-              lineHeight: "16.363px",
-              letterSpacing: "-0.06px",
-              color: "#888",
+              fontWeight: 400,
+              lineHeight: "20.8px",
+              letterSpacing: "-0.0762px",
+              color: "#262626",
+              opacity: 0.7,
               textAlign: "center",
             }}
           >
             {type}
-          </span>
+          </span>}
           <span
             style={{
               fontFamily: "'Switzer', sans-serif",
               fontSize: "14px",
-              fontWeight: 500,
-              lineHeight: "16.363px",
-              letterSpacing: "-0.06px",
+              fontWeight: 400,
+              lineHeight: "22px",
+              letterSpacing: "-0.0762px",
               color: "#262626",
               textAlign: "center",
             }}
@@ -571,12 +560,12 @@ export function ProjectCard({ year, projectName, type, tags, image, award = fals
               >
                 {year}
               </span>
-              <span
+              {type !== "Personal" && <span
                 className="text-[#bababa]"
                 style={{ fontFamily: "'Switzer', sans-serif", fontSize: "20px", lineHeight: "21px", letterSpacing: "-0.076px", fontWeight: 400, opacity: 0.7 }}
               >
                 {type}
-              </span>
+              </span>}
             </div>
 
             <div className="absolute left-[16px] right-[16px] bottom-[16px] flex flex-wrap gap-[8px] items-center">
@@ -642,12 +631,12 @@ export function ProjectCard({ year, projectName, type, tags, image, award = fals
               >
                 {year}
               </span>
-              <span
+              {type !== "Personal" && <span
                 className="text-[#262626]"
                 style={{ fontFamily: "'Switzer', sans-serif", fontSize: "20px", lineHeight: "21px", letterSpacing: "-0.076px", fontWeight: 400, opacity: 0.7 }}
               >
                 {type}
-              </span>
+              </span>}
             </div>
 
             <div

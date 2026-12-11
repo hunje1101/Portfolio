@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { Project } from "../../content/projects";
-import { ImageWithFallback } from "./figma/ImageWithFallback";
+import { ImageWithFallback } from "./ImageWithFallback";
 
 function useIsMobile() {
   const [isMobile, setIsMobile] = useState(() => window.innerWidth <= 768);
@@ -25,9 +25,13 @@ const getVimeoEmbedUrl = (src: string) => {
 
 /* ── Shared text styles ── */
 
+/** Accent for headings and **highlighted** text (was semibold) */
+const ACCENT = "#00DA99";
+
 const font = (size: number, extra?: React.CSSProperties): React.CSSProperties => ({
   fontFamily: "'Switzer', sans-serif",
   fontSize: `${size}px`,
+  fontWeight: 400,
   color: "black",
   letterSpacing: "-0.04px",
   ...extra,
@@ -38,7 +42,7 @@ const font = (size: number, extra?: React.CSSProperties): React.CSSProperties =>
 function renderLine(text: string) {
   return text.split(/(\*\*.*?\*\*)/g).map((part, i) =>
     part.startsWith("**") && part.endsWith("**")
-      ? <span key={i} style={{ fontWeight: 600 }}>{part.slice(2, -2)}</span>
+      ? <span key={i} className="accent" style={{ fontWeight: 400, color: ACCENT }}>{part.slice(2, -2)}</span>
       : <span key={i}>{part}</span>
   );
 }
@@ -191,17 +195,17 @@ function OverviewContent({ project, paragraphs, showKorean, hasKorean, onToggleL
       {/* Header */}
       <div style={{ marginBottom: "20px" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-          <span style={font(titleSize, { fontWeight: 600 })}>Project Overview</span>
+          <span className="accent" style={font(titleSize, { fontWeight: 400, color: ACCENT })}>Project Overview</span>
           <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
             {hasKorean && (
               <button
                 onClick={onToggleLang}
                 style={{
                   background: "none", border: "none", cursor: "pointer", padding: 0,
-                  ...font(compact ? 12 : 13, { fontWeight: 500, color: "#888", letterSpacing: "-0.03px", transition: "color 0.2s ease" }),
+                  ...font(compact ? 12 : 13, { fontWeight: 400, color: "#888", letterSpacing: "-0.03px", transition: "color 0.2s ease" }),
                 }}
-                onMouseEnter={e => { e.currentTarget.style.color = "black"; e.currentTarget.style.fontWeight = "600"; }}
-                onMouseLeave={e => { e.currentTarget.style.color = "#888"; e.currentTarget.style.fontWeight = "500"; }}
+                onMouseEnter={e => { e.currentTarget.style.color = "black"; e.currentTarget.style.fontWeight = "400"; }}
+                onMouseLeave={e => { e.currentTarget.style.color = "#888"; e.currentTarget.style.fontWeight = "400"; }}
               >
                 {showKorean ? "EN" : "KR"}
               </button>
@@ -215,7 +219,7 @@ function OverviewContent({ project, paragraphs, showKorean, hasKorean, onToggleL
                   display: "flex", alignItems: "center", justifyContent: "center",
                   transition: "color 0.2s ease",
                 }}
-                onMouseEnter={e => (e.currentTarget.style.fontWeight = "500")}
+                onMouseEnter={e => (e.currentTarget.style.fontWeight = "400")}
                 onMouseLeave={e => (e.currentTarget.style.fontWeight = "300")}
               >
                 ×
@@ -313,7 +317,7 @@ export function ProjectDetailPage({ project }: { project: Project }) {
   const toggleLang = () => setShowKorean(v => !v);
   const closePanel = () => { setOverviewOpen(false); setDividerHovered(false); };
 
-  const buttonLabel = overviewOpen ? "→ Project Overview ×" : "← Project Overview +";
+  const buttonLabel = overviewOpen ? "> Project Overview ×" : "< Project Overview +";
 
   return (
     <div style={{ display: "flex", flexDirection: "row", height: "100%", width: "100%", fontFamily: "'Switzer', sans-serif", overflow: "hidden" }}>
@@ -362,7 +366,7 @@ export function ProjectDetailPage({ project }: { project: Project }) {
 
           {!project.hidden && (
             <h1 style={{
-              ...font(isMobile ? 32 : 52, { fontWeight: 500, letterSpacing: "-0.13px", color: "#111", lineHeight: "1.05", wordBreak: "break-word" }),
+              ...font(isMobile ? 32 : 52, { fontWeight: 400, letterSpacing: "-0.13px", color: "#111", lineHeight: "1.05", wordBreak: "break-word" }),
               margin: 0, marginBottom: isMobile ? "20px" : "0",
             }}>
               {project.projectName}
@@ -377,7 +381,7 @@ export function ProjectDetailPage({ project }: { project: Project }) {
                 background: "none", border: "none", cursor: "pointer",
                 padding: "0 0 16px 0", marginTop: "60px",
               }}
-              onMouseEnter={e => (e.currentTarget.style.fontWeight = "500")}
+              onMouseEnter={e => (e.currentTarget.style.fontWeight = "400")}
               onMouseLeave={e => (e.currentTarget.style.fontWeight = "400")}
             >
               {buttonLabel}
@@ -412,7 +416,7 @@ export function ProjectDetailPage({ project }: { project: Project }) {
             onClick={() => setOverviewOpen(o => !o)}
             style={{
               position: "fixed", bottom: "20px", right: "42px", zIndex: 100,
-              ...font(14, { fontWeight: 500, color: "#333" }),
+              ...font(14, { fontWeight: 400, color: "#333" }),
               backgroundColor: overviewOpen ? "rgba(0,0,0,0.1)" : "rgba(255,255,255,0.4)",
               backdropFilter: "blur(20px) saturate(1.2)",
               WebkitBackdropFilter: "blur(20px) saturate(1.2)",

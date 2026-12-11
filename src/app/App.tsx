@@ -1,10 +1,15 @@
 import { useEffect, useState, useMemo, useCallback, useRef } from "react";
-import { Sidebar } from "./components/Sidebar";
 import { ProjectCard } from "./components/ProjectCard";
-import { AboutPage } from "./components/AboutPage";
+import { AboutTree, MobileAbout } from "./components/AboutPage";
+import { MobileShell, MobileNav, Breadcrumb, FilterDropdown, M_PAD, M_CONTACT_EMAIL } from "./components/MobileLayout";
+import type { Crumb } from "./components/MobileLayout";
 import { ProjectDetailPage } from "./components/ProjectDetailPage";
 import { RipOffIntro } from "./components/splash";
 import { projects, Project } from "../content/projects";
+import {
+  Toggle, Branch, ProjectTable, CategoryHeaderRow, NameColumn, AboutColumn, LineReveal, FoldBranch,
+  TREE_INDENT, HEADER_H, CONTENT_PAD_RIGHT, DIM, LINE_REVEAL_MS, text16, text18,
+} from "./components/WorkTree";
 
 function seededRandom(seed: number) {
   const x = Math.sin(seed * 9301 + 49297) * 49297;
@@ -79,9 +84,9 @@ function buildHomeRows(projectList: Project[]): RowDef[] {
 /* ── Filter categories mapped to project tags ── */
 const filterCategories = [
   { label: "All", matchTags: [] },
-  { label: "Brand Identity", matchTags: ["Brand Identity"] },
   { label: "Editorial", matchTags: ["Editorial"] },
   { label: "Graphic", matchTags: ["Graphic", "Content Creation"] },
+  { label: "Identity", matchTags: ["Brand Identity", "Identity"] },
   { label: "Interface", matchTags: ["UI Design", "Interface"] },
   { label: "Motion", matchTags: ["Motion"] },
   { label: "Package", matchTags: ["Package", "Package Design"] },
@@ -99,20 +104,12 @@ const SmileyIcon = ({ size = 16 }: { size?: number }) => (
   </svg>
 );
 
-const fontBase: React.CSSProperties = {
-  fontFamily: "'Switzer', sans-serif",
-  letterSpacing: "-0.076px",
-};
-
 export default function App() {
   const [loaded, setLoaded] = useState(false);
   const [currentPage, setCurrentPage] = useState("Home");
-  const [heroCollapsed, setHeroCollapsed] = useState(false);
   const [allFlipped, setAllFlipped] = useState(false);
-  const [showFilters, setShowFilters] = useState(false);
   const [activeFilter, setActiveFilter] = useState("All");
   const [isMobile, setIsMobile] = useState(false);
-  const [filterDropdownOpen, setFilterDropdownOpen] = useState(false);
   const [currentProject, setCurrentProject] = useState<Project | null>(null);
   const [introComplete, setIntroComplete] = useState(false);
   const isPoppingRef = useRef(false);
@@ -159,15 +156,11 @@ export default function App() {
   // Handle page transitions
   useEffect(() => {
     if (currentPage === "All Projects") {
-      setHeroCollapsed(true);
-      const t1 = setTimeout(() => setShowFilters(true), isMobile ? 200 : 350);
-      const t2 = setTimeout(() => setAllFlipped(true), isMobile ? 600 : 500);
-      return () => { clearTimeout(t1); clearTimeout(t2); };
+      const t = setTimeout(() => setAllFlipped(true), isMobile ? 600 : 500);
+      return () => clearTimeout(t);
     } else {
       setAllFlipped(false);
-      setShowFilters(false);
-      setHeroCollapsed(false);
-      setActiveFilter("All");
+      // The filter is kept across [Selected] toggling
       if (!isPoppingRef.current) setCurrentProject(null);
     }
   }, [currentPage]);
@@ -180,7 +173,7 @@ export default function App() {
       : activeFilter === "★"
         ? projects
         : projects.filter((p) => !p.hidden);
-    if (activeFilter === "All") return pool.filter((p) => !p.tags.includes("★"));
+    if (activeFilter === "All") return pool;
     const category = filterCategories.find((c) => c.label === activeFilter);
     if (!category) return pool;
     return pool.filter((p) =>
@@ -192,194 +185,228 @@ export default function App() {
     );
   }, [activeFilter, currentPage]);
 
-  return (
-    <>
-    {!introComplete && <RipOffIntro onComplete={() => setIntroComplete(true)} />}
-    <div
-      className="size-full flex bg-white transition-opacity duration-[1500ms] ease-out"
-      style={{
-        opacity: loaded ? 1 : 0,
-        flexDirection: isMobile ? "column" : "row",
-      }}
-      onContextMenu={(e) => {
-        // 이미지 우클릭 저장 방지 (다른 요소 우클릭은 허용)
-        if ((e.target as HTMLElement).tagName === "IMG") e.preventDefault();
-      }}
-    >
-      {/* Sidebar (handles its own mobile/desktop rendering) */}
-      <Sidebar
-        currentPage={currentPage}
-        onNavigate={(page) => {
-          if (page === currentPage) {
-            if (currentProject) {
-              navigateTo(currentPage, null);
-            }
-          } else {
-            navigateTo(page);
-          }
-        }}
-      />
+  /* ═══ Desktop: column layout with [Index] › [Selected] › [Title] tree ═══ */
+  const [allOpen, setAllOpen] = useState(true);
+  const [titleOpen, setTitleOpen] = useState(true);
+  /* [Index] view opens out of the [Selected] line right after it mounts */
+  const [allRevealed, setAllRevealed] = useState(false);
+  /* [Selected] folds in place; before switching to [Index] its content folds into its line first */
+  const [selectedExpanded, setSelectedExpanded] = useState(true);
+  const [selectedFolding, setSelectedFolding] = useState(false);
+  const busyRef = useRef(false);
+  /* Mobile About breadcrumb toggles */
+  const [mIntroOpen, setMIntroOpen] = useState(true);
+  const [mBioOpen, setMBioOpen] = useState(true);
+  useEffect(() => {
+    if (currentPage !== "All Projects") {
+      setAllRevealed(false);
+      return;
+    }
+    // Let the closed state paint first so the width/line transitions run
+    const t = setTimeout(() => setAllRevealed(true), 30);
+    return () => clearTimeout(t);
+  }, [currentPage]);
 
-      {/* Main Content */}
-      <main
-        className="flex-1 overflow-auto"
-        style={{
-          /* Account for fixed mobile header */
-          paddingTop: isMobile ? "48px" : "0",
-        }}
-      >
-        {currentPage === "About" ? (
-          <AboutPage />
-        ) : currentProject !== null ? (
-          <ProjectDetailPage project={currentProject} />
-        ) : (
-        <div style={{ padding: isMobile ? "0 16px" : "0 20px" }}>
-          {/* Top spacer */}
-          <div style={{ height: isMobile ? "8px" : "12px" }} />
+  /*
+   * [Index] from the home view: ① [Selected]'s content folds into its line,
+   * ② [Selected] and the line travel right while all projects come out behind.
+   * [Index] inside the Index view just folds/unfolds it.
+   */
+  const openAllView = useCallback(() => {
+    if (busyRef.current) return;
+    if (currentPage === "All Projects") {
+      setAllOpen((o) => !o);
+      return;
+    }
+    busyRef.current = true;
+    const go = () => {
+      busyRef.current = false;
+      setSelectedFolding(false);
+      setAllOpen(true);
+      navigateTo("All Projects");
+    };
+    if (selectedExpanded) {
+      setSelectedFolding(true);
+      setTimeout(go, LINE_REVEAL_MS);
+    } else {
+      go();
+    }
+  }, [currentPage, selectedExpanded, navigateTo]);
 
-          {/* Hero text — collapses via maxHeight */}
-          <div
-            className="overflow-hidden"
-            style={{
-              maxHeight: heroCollapsed ? "0px" : isMobile ? "none" : "600px",
-              opacity: heroCollapsed ? 0 : 1,
-              transition: "max-height 0.6s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.35s ease",
-            }}
-          >
-            <div className="pb-[10px]">
-              <div
-                className="text-black"
-                style={isMobile ? {
-                  fontFamily: "'Switzer', sans-serif",
-                  fontSize: "22px",
-                  fontWeight: 400,
-                  lineHeight: "26px",
-                  letterSpacing: "-0.053px",
-                } : {
-                  fontFamily: "'Switzer', sans-serif",
-                  fontSize: "28px",
-                  fontWeight: 400,
-                  lineHeight: "33px",
-                  letterSpacing: "-0.076px",
-                  maxWidth: "1107px",
-                }}
-              >
-                <p className="mb-0">
-                  {`Eunje Heo is a multidisciplinary visual designer based in London, originally from Seoul. She works across identity, editorial and digital design. She is currently studying for an MA. Her practice explores how visuals built on technology are made to look neutral, and what their surfaces leave out. She is open to collaborations that push this practice further.`}
-                </p>
-              </div>
-            </div>
-          </div>
+  /* Back to the home view: the reverse — line travels left folding all projects in, then [Selected] unfolds */
+  const closeAllView = useCallback(() => {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setAllRevealed(false);
+    setTimeout(() => {
+      busyRef.current = false;
+      // Mount the home view folded (line held in place), then unfold — the label stays fully open throughout
+      setSelectedExpanded(true);
+      setSelectedFolding(true);
+      navigateTo("Home");
+      setTimeout(() => setSelectedFolding(false), 30);
+    }, LINE_REVEAL_MS);
+  }, [navigateTo]);
 
-          {/* ── Filter tag bar ── */}
-          {isMobile ? (
-            /* ── Mobile: dropdown filter ── */
+  if (!isMobile) {
+    const isAbout = currentPage === "About";
+    const selectedOpen = currentPage !== "All Projects";
+    const isClickable = (p: Project) => !(p.wip || p.hidden || p.tags.includes("★"));
+    const categoriesOf = (p: Project) =>
+      filterCategories
+        .filter((c) => c.matchTags.length > 0 && c.label !== "★")
+        .filter((c) => p.tags.some((t) => c.matchTags.some((mt) => t.toLowerCase().includes(mt.toLowerCase()))))
+        .map((c) => c.label)
+        .join(", ");
+
+    const goToList = () => {
+      if (isAbout) navigateTo("Home");
+      else if (currentProject) navigateTo(currentPage, null);
+    };
+
+    const colGap = 18;
+    const rowGap = 20;
+    const rows = buildHomeRows(filteredProjects);
+    const grid = (
+      <div style={{ display: "flex", flexWrap: "wrap", columnGap: `${colGap}px`, rowGap: `${rowGap}px`, alignItems: "flex-start", paddingBottom: "40px" }}>
+        {filteredProjects.map((project, index) => {
+          const row = rows.find((r) => r.indices.includes(index));
+          const pos = row ? row.indices.indexOf(index) : 0;
+          const frac = row ? row.widths[pos] : 0.5;
+          const n = row ? row.indices.length : 2;
+          const width = selectedOpen
+            ? `calc(${frac * 100}% - ${(colGap * (n - 1)) / n}px)`
+            : `calc(50% - ${colGap / 2}px)`;
+          return (
             <div
-              className="overflow-hidden"
-              style={{
-                maxHeight: showFilters ? "400px" : "0px",
-                opacity: showFilters ? 1 : 0,
-                transition: "max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease",
-              }}
+              key={project._key}
+              style={{ display: "flex", flexDirection: "column", width, transition: "width 0.8s cubic-bezier(0.4, 0, 0.2, 1)" }}
             >
-              {/* Trigger row */}
-              <div
-                className="flex items-center gap-[6px] pb-[8px] cursor-pointer select-none"
-                onClick={() => setFilterDropdownOpen(!filterDropdownOpen)}
-              >
-                <span
-                  style={{
-                    ...fontBase,
-                    fontSize: "16px",
-                    lineHeight: "20.8px",
-                    fontWeight: 400,
-                    color: "black",
-                  }}
-                >
-                  {activeFilter === "★" ? <SmileyIcon size={14} /> : activeFilter}
-                </span>
-                <span
-                  style={{
-                    fontSize: "8px",
-                    color: "black",
-                    transition: "transform 0.25s ease",
-                    transform: filterDropdownOpen ? "rotate(180deg)" : "rotate(0deg)",
-                    display: "inline-block",
-                  }}
-                >
-                  ▼
-                </span>
-              </div>
-
-              {/* Dropdown list */}
-              <div
-                className="overflow-hidden"
-                style={{
-                  maxHeight: filterDropdownOpen ? "300px" : "0px",
-                  opacity: filterDropdownOpen ? 1 : 0,
-                  transition: "max-height 0.35s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.25s ease",
-                }}
-              >
-                <div className="flex flex-col gap-[0px] pb-[8px]">
-                  {filterCategories.map((cat) => {
-                    const isActive = activeFilter === cat.label;
-                    return (
-                      <button
-                        key={cat.label}
-                        onClick={() => {
-                          setActiveFilter(cat.label);
-                          setFilterDropdownOpen(false);
-                        }}
-                        style={{
-                          ...fontBase,
-                          fontSize: "14px",
-                          lineHeight: "20px",
-                          fontWeight: isActive ? 500 : 400,
-                          color: isActive ? "black" : "#888",
-                          background: "none",
-                          border: "none",
-                          cursor: "pointer",
-                          padding: "4px 0",
-                          textAlign: "left",
-                          transition: "color 0.2s ease",
-                        }}
-                      >
-                        {cat.label === "★" ? <SmileyIcon size={14} /> : cat.label}
-                      </button>
-                    );
-                  })}
-                </div>
+              <ProjectCard
+                year={project.year}
+                projectName={project.projectName}
+                type={project.type}
+                tags={project.tags}
+                image={project.image}
+                award={project.award}
+                wip={project.wip}
+                variant="grid"
+                forceFlipped={allFlipped}
+                flipDelay={index * 120}
+                activeFilter={activeFilter}
+                isMobile={false}
+                onProjectClick={isClickable(project) ? () => navigateTo(currentPage, project) : undefined}
+                keyColor={project.keyColor}
+              />
+              <div style={{ paddingTop: "9px" }}>
+                {project.type !== "Personal" && (
+                  <div style={{ ...text16, color: "#262626", opacity: 0.7 }}>{project.type}</div>
+                )}
+                <div style={{ ...text16, lineHeight: "22px", color: "#262626" }}>{project.projectName}</div>
               </div>
             </div>
+          );
+        })}
+      </div>
+    );
+
+    const titleSection = (
+      <>
+        <CategoryHeaderRow
+          toggle={<Toggle label="Title" open={titleOpen} onToggle={() => setTitleOpen((o) => !o)} />}
+        />
+        <Branch>
+          {titleOpen && (
+            <ProjectTable
+              rows={filteredProjects.map((p) => ({
+                key: p._key,
+                title: p.projectName,
+                categories: categoriesOf(p),
+                onClick: isClickable(p) ? () => navigateTo(currentPage, p) : undefined,
+              }))}
+            />
+          )}
+          <div style={{ paddingTop: titleOpen ? "40px" : "7px" }}>{grid}</div>
+        </Branch>
+      </>
+    );
+
+    const workTree = (
+      <div style={{ padding: `0 ${CONTENT_PAD_RIGHT}px 0 ${TREE_INDENT}px` }}>
+        <Toggle label="Index" open={allOpen} onToggle={openAllView} />
+        {allOpen && (
+          selectedOpen ? (
+            <Branch>
+              <div style={{ paddingTop: "7px" }}>
+                <Toggle label="Selected" open={selectedExpanded} onToggle={() => setSelectedExpanded((o) => !o)} />
+              </div>
+              <FoldBranch open={selectedExpanded && !selectedFolding} holdLine={selectedFolding}>
+                {titleSection}
+              </FoldBranch>
+            </Branch>
           ) : (
-            /* ── Desktop: horizontal filter bar ── */
-            <div
-              className="overflow-hidden"
-              style={{
-                maxHeight: showFilters ? "60px" : "0px",
-                opacity: showFilters ? 1 : 0,
-                transition: "max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease",
-              }}
-            >
-              <div className="flex items-center gap-[12px] pb-[10px]">
+            <Branch>
+              {/* [Selected] and its line travel to the right edge and all projects come out behind them */}
+              <LineReveal
+                open={allRevealed}
+                header={<Toggle label="Selected" open={!allRevealed} onToggle={closeAllView} />}
+              >
+                {titleSection}
+              </LineReveal>
+            </Branch>
+          )
+        )}
+      </div>
+    );
+
+    return (
+      <>
+        {!introComplete && <RipOffIntro onComplete={() => setIntroComplete(true)} />}
+        <div
+          className="size-full flex bg-[#fbfbfb] transition-opacity duration-[1500ms] ease-out"
+          style={{ opacity: loaded ? 1 : 0 }}
+          onContextMenu={(e) => {
+            if ((e.target as HTMLElement).tagName === "IMG") e.preventDefault();
+          }}
+        >
+          <NameColumn />
+          <AboutColumn active={isAbout} onClick={() => !isAbout && navigateTo("About")} />
+
+          <main style={{ flex: 1, minWidth: 0, height: "100%", display: "flex", flexDirection: "column" }}>
+            {/* Header: WORK + filters */}
+            <div style={{ height: `${HEADER_H}px`, flex: "none", display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "24px", paddingRight: `${CONTENT_PAD_RIGHT}px` }}>
+              <button
+                type="button"
+                className="dim-btn"
+                onClick={goToList}
+                style={{ ...text18, background: "none", border: "none", padding: 0, cursor: "pointer", marginTop: "17px", marginLeft: "18px", opacity: isAbout ? DIM : 1, flex: "none" }}
+              >
+                WORK
+              </button>
+              {/* Gap shrinks with the window (35px at the 1512px design); if it still does not fit, the row scrolls sideways instead of running into WORK */}
+              <div className="filter-row" style={{ display: "flex", alignItems: "center", gap: "clamp(16px, 2.3vw, 35px)", marginTop: "18px", minWidth: 0, overflowX: "auto", opacity: isAbout ? 0 : 1, pointerEvents: isAbout ? "none" : "auto", transition: "opacity 0.25s ease" }}>
                 {filterCategories.map((cat) => {
                   const isActive = activeFilter === cat.label;
                   return (
                     <button
                       key={cat.label}
-                      onClick={() => setActiveFilter(cat.label)}
+                      type="button"
+                      className="dim-btn"
+                      onClick={() => {
+                        goToList();
+                        setActiveFilter(cat.label);
+                      }}
                       style={{
-                        ...fontBase,
-                        fontSize: "16px",
-                        lineHeight: "20.8px",
-                        fontWeight: isActive ? 500 : 400,
-                        color: "black",
+                        ...text16,
+                        height: "21px",
+                        display: "flex",
+                        alignItems: "center",
                         background: "none",
-                        cursor: "pointer",
-                        padding: "4px 0",
                         border: "none",
-                        transition: "color 0.25s ease",
+                        padding: 0,
+                        cursor: "pointer",
                         whiteSpace: "nowrap",
+                        opacity: isActive ? 1 : DIM,
                       }}
                     >
                       {cat.label === "★" ? <SmileyIcon size={16} /> : cat.label}
@@ -388,112 +415,104 @@ export default function App() {
                 })}
               </div>
             </div>
-          )}
 
-          {/* 1.3px border line */}
-          <div className="relative w-full h-[1.5px]">
-            <div className="absolute inset-0 bg-black" />
-          </div>
-
-          {/* Project Cards */}
-          {isMobile ? (
-            <div
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                gap: "20px",
-                marginTop: "16px",
-                paddingBottom: "24px",
-              }}
-            >
-              {filteredProjects.map((project, index) => (
-                <ProjectCard
-                  key={project._key}
-                  year={project.year}
-                  projectName={project.projectName}
-                  type={project.type}
-                  tags={project.tags}
-                  image={project.image}
-                  award={project.award}
-                  wip={project.wip}
-                  forceFlipped={allFlipped}
-                  flipDelay={index * 50}
-                  activeFilter={activeFilter}
-                  isMobile={true}
-                  onProjectClick={(project.wip || project.hidden || project.tags.includes("★")) ? undefined : () => navigateTo(currentPage, project)}
-                  keyColor={project.keyColor}
-                />
-              ))}
+            <div style={{ flex: 1, minHeight: 0, overflow: currentProject ? "hidden" : "auto" }}>
+              {isAbout ? (
+                <AboutTree />
+              ) : currentProject !== null ? (
+                <ProjectDetailPage project={currentProject} />
+              ) : (
+                workTree
+              )}
             </div>
-          ) : (
-            /* Desktop: row-based random sizes on Home, 2-column grid on Projects */
-            (() => {
-              const isHome = currentPage === "Home";
-              const gap = 8;
-              const rows = buildHomeRows(filteredProjects);
-              return (
-                <div
-                  style={{
-                    display: "flex",
-                    flexWrap: "wrap",
-                    gap: `${gap}px`,
-                    marginTop: "12px",
-                    paddingBottom: "40px",
-                  }}
-                >
-                  {filteredProjects.map((project, index) => {
-                    const row = rows.find((r) => r.indices.includes(index));
-                    const posInRow = row ? row.indices.indexOf(index) : 0;
-                    const homeWidthFrac = row ? row.widths[posInRow] : 0.5;
-                    const cardsInRow = row ? row.indices.length : 2;
-                    const homeWidth = `calc(${homeWidthFrac * 100}% - ${gap * (cardsInRow - 1) / cardsInRow}px)`;
-                    const gridWidth = `calc(50% - ${gap / 2}px)`;
-                    return (
-                      <div
-                        key={project._key}
-                        style={{
-                          display: "flex",
-                          flexDirection: "column",
-                          width: isHome ? homeWidth : gridWidth,
-                          transition: "width 0.8s cubic-bezier(0.4, 0, 0.2, 1)",
-                        }}
-                      >
-                        <ProjectCard
-                          year={project.year}
-                          projectName={project.projectName}
-                          type={project.type}
-                          tags={project.tags}
-                          image={project.image}
-                          award={project.award}
-                          wip={project.wip}
-                          variant="grid"
-                          forceFlipped={allFlipped}
-                          flipDelay={index * 120}
-                          activeFilter={activeFilter}
-                          isMobile={false}
-                          onProjectClick={(project.wip || project.hidden || project.tags.includes("★")) ? undefined : () => navigateTo(currentPage, project)}
-                          keyColor={project.keyColor}
-                        />
-                        <div style={{ paddingTop: "10px", paddingBottom: "12px" }}>
-                          <div style={{ fontFamily: "'Switzer', sans-serif", fontSize: "14px", lineHeight: "18px", fontWeight: 400, color: "#888", letterSpacing: "-0.04px", marginBottom: "3px" }}>
-                            {project.type}
-                          </div>
-                          <div style={{ fontFamily: "'Switzer', sans-serif", fontSize: "20px", lineHeight: "24px", fontWeight: 500, color: "#111", letterSpacing: "-0.05px" }}>
-                            {project.projectName}
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              );
-            })()
-          )}
+          </main>
         </div>
+      </>
+    );
+  }
+
+  /* ═══ Mobile: nav, breadcrumb and filter bar over the project list / About ═══ */
+  const isAboutM = currentPage === "About";
+  const selectedOnM = currentPage !== "All Projects";
+  const workPageM = selectedOnM ? "Home" : "All Projects";
+  const crumbs: Crumb[] = isAboutM
+    ? [
+        { label: "ABOUT" },
+        { label: "Intro", dim: !mIntroOpen, onClick: () => setMIntroOpen((o) => !o) },
+        { label: "Bio", dim: !mBioOpen, onClick: () => setMBioOpen((o) => !o) },
+      ]
+    : currentProject
+      ? [
+          { label: "WORK", onClick: () => navigateTo(workPageM, null) },
+          { label: currentProject.projectName },
+        ]
+      : [
+          { label: "WORK", onClick: () => navigateTo("Home") },
+          { label: "Index", onClick: () => navigateTo("All Projects") },
+          { label: "Selected", dim: !selectedOnM, onClick: () => navigateTo(selectedOnM ? "All Projects" : "Home") },
+        ];
+
+  return (
+    <>
+    {!introComplete && <RipOffIntro onComplete={() => setIntroComplete(true)} />}
+    <div
+      style={{ opacity: loaded ? 1 : 0, transition: "opacity 1.5s ease-out" }}
+      onContextMenu={(e) => {
+        // 이미지 우클릭 저장 방지 (다른 요소 우클릭은 허용)
+        if ((e.target as HTMLElement).tagName === "IMG") e.preventDefault();
+      }}
+    >
+      <MobileShell
+        scrollKey={`${currentPage}|${currentProject?._key ?? ""}`}
+        bar={
+          <>
+            <MobileNav
+              onHome={() => navigateTo("Home")}
+              onAbout={() => navigateTo("About")}
+              onWork={() => navigateTo(currentProject ? workPageM : "Home")}
+            />
+            <Breadcrumb crumbs={crumbs} />
+            {!isAboutM && !currentProject && (
+              <FilterDropdown
+                options={filterCategories.map((c) => c.label)}
+                active={activeFilter}
+                onSelect={setActiveFilter}
+                renderLabel={(l) => (l === "★" ? <SmileyIcon size={14} /> : l)}
+              />
+            )}
+          </>
+        }
+      >
+        {isAboutM ? (
+          <MobileAbout introOpen={mIntroOpen} bioOpen={mBioOpen} email={M_CONTACT_EMAIL} />
+        ) : currentProject !== null ? (
+          <div className="m-type">
+            <ProjectDetailPage project={currentProject} />
+          </div>
+        ) : (
+          <div style={{ padding: `8px ${M_PAD}px 24px`, display: "flex", flexDirection: "column", gap: "16px" }}>
+            {filteredProjects.map((project, index) => (
+              <ProjectCard
+                key={project._key}
+                year={project.year}
+                projectName={project.projectName}
+                type={project.type}
+                tags={project.tags}
+                image={project.image}
+                award={project.award}
+                wip={project.wip}
+                forceFlipped={allFlipped}
+                flipDelay={index * 50}
+                activeFilter={activeFilter}
+                isMobile={true}
+                onProjectClick={(project.wip || project.hidden || project.tags.includes("★")) ? undefined : () => navigateTo(currentPage, project)}
+                keyColor={project.keyColor}
+              />
+            ))}
+          </div>
         )}
-      </main>
+      </MobileShell>
     </div>
     </>
   );
 }
-
