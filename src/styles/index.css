@@ -38,7 +38,6 @@ img {
 }
 /* Text sitting on a darkened photo stays readable */
 .m-type .keep-white { color: #fff !important; }
-.m-type .accent { color: #00DA99 !important; }
 
 /* Content settling in after a toggle opens (mobile About) */
 @keyframes work-fade-in { from { opacity: 0; } to { opacity: 1; } }

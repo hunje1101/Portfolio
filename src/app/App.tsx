@@ -257,7 +257,7 @@ export default function App() {
         .filter((c) => c.matchTags.length > 0 && c.label !== "★")
         .filter((c) => p.tags.some((t) => c.matchTags.some((mt) => t.toLowerCase().includes(mt.toLowerCase()))))
         .map((c) => c.label)
-        .join(", ");
+        .join(", ") || (p.tags.includes("★") ? "Small Work" : "");
 
     const goToList = () => {
       if (isAbout) navigateTo("Home");
