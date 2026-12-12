@@ -139,8 +139,8 @@ const ellipsis: CSSProperties = {
  * categories column below.
  */
 /**
- * [Title] toggle with the [Categories] column header beside it. The header
- * belongs to the table: when [Title] closes it slides left under the toggle
+ * [Tittle] toggle with the [Categories] column header beside it. The header
+ * belongs to the table: when [Tittle] closes it slides left under the toggle
  * and fades, together with the rows folding into the line.
  */
 export function CategoryHeaderRow({ toggle, open = true }: { toggle: ReactNode; open?: boolean }) {
@@ -435,7 +435,7 @@ export function LineReveal({ open, header, children }: { open: boolean; header: 
         }}
       />
 
-      {/* [Selected] keeps its own row (as on the home view); the full list starts on the row below, like [Title] did */}
+      {/* [Selected] keeps its own row (as on the home view); the full list starts on the row below, like [Tittle] did */}
       <div style={{ paddingTop: `${SELECTED_ROW_H}px` }}>
         <FoldWindow open={open} width={innerW}>{children}</FoldWindow>
       </div>
