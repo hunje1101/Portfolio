@@ -185,7 +185,7 @@ export default function App() {
     );
   }, [activeFilter, currentPage]);
 
-  /* ═══ Desktop: column layout with [Whole Archive] › [Selected] › [Title] tree ═══ */
+  /* ═══ Desktop: column layout with [Whole Archive] › [Selected] › [Tittle] tree ═══ */
   const [allOpen, setAllOpen] = useState(true);
   const [titleOpen, setTitleOpen] = useState(true);
   /* [Whole Archive] view opens out of the [Selected] line right after it mounts */
@@ -305,9 +305,9 @@ export default function App() {
       <>
         <CategoryHeaderRow
           open={titleOpen}
-          toggle={<Toggle label="Title" open={titleOpen} onToggle={() => setTitleOpen((o) => !o)} />}
+          toggle={<Toggle label="Tittle" open={titleOpen} onToggle={() => setTitleOpen((o) => !o)} />}
         />
-        {/* [Title] folds only the list; the images below belong to the level above */}
+        {/* [Tittle] folds only the list; the images below belong to the level above */}
         <FoldBranch open={titleOpen}>
           <ProjectTable
             rows={filteredProjects.map((p) => ({
