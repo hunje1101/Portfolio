@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { Project } from "../../content/projects";
 import { ImageWithFallback } from "./ImageWithFallback";
 
@@ -436,12 +437,14 @@ export function ProjectDetailPage({ project }: { project: Project }) {
       </div>
 
       {/* ── Mobile floating button + overlay ── */}
-      {isMobile && !project.hidden && overviewParagraphs.length > 0 && (
+      {/* Portalled to <body>: on iOS Safari a fixed overlay inside the scrolling content area gets
+          clipped to that area (top cut off, no scrolling). */}
+      {isMobile && !project.hidden && overviewParagraphs.length > 0 && createPortal(
         <>
           <button
             onClick={() => setOverviewOpen(o => !o)}
             style={{
-              position: "fixed", bottom: "20px", left: "50%", transform: "translateX(-50%)", zIndex: 100, whiteSpace: "nowrap",
+              position: "fixed", bottom: "calc(20px + env(safe-area-inset-bottom))", left: "50%", transform: "translateX(-50%)", zIndex: 100, whiteSpace: "nowrap",
               ...font(14, { fontWeight: 400, color: "#333" }),
               backgroundColor: overviewOpen ? "rgba(0,0,0,0.1)" : "rgba(255,255,255,0.4)",
               backdropFilter: "blur(20px) saturate(1.2)",
@@ -456,9 +459,11 @@ export function ProjectDetailPage({ project }: { project: Project }) {
           <div style={{
             position: "fixed", top: 0, left: 0, right: 0, bottom: 0, zIndex: 99,
             backgroundColor: "white", overflowY: "auto",
+            WebkitOverflowScrolling: "touch", overscrollBehavior: "contain",
             transform: overviewOpen ? "translateY(0)" : "translateY(100%)",
-            transition: "transform 0.35s ease",
-            padding: "20px 20px 80px 20px", boxSizing: "border-box",
+            visibility: overviewOpen ? "visible" : "hidden",
+            transition: overviewOpen ? "transform 0.35s ease" : "transform 0.35s ease, visibility 0s linear 0.35s",
+            padding: "calc(20px + env(safe-area-inset-top)) 20px calc(80px + env(safe-area-inset-bottom)) 20px", boxSizing: "border-box",
           }}>
             <OverviewContent
               project={project}
@@ -469,7 +474,8 @@ export function ProjectDetailPage({ project }: { project: Project }) {
               compact
             />
           </div>
-        </>
+        </>,
+        document.body
       )}
     </div>
   );
