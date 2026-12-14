@@ -7,7 +7,7 @@
  */
 
 export const intro: string[] = [
-  "Eunje Heo is a multidisciplinary visual designer based in London, originally from Seoul. She works across identity, editorial and user interface. She is currently studying for MA in the Royal College of Art.",
+  "Eunje Heo is a multidisciplinary visual designer based in London. She works across identity, editorial and user interface. She is currently studying for MA in the Royal College of Art.",
   "Open to collaborations that push her practice further.",
 ];
 
