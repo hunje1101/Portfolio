@@ -14,7 +14,6 @@ export const intro: string[] = [
 export type CvRow = { year: string; name: string; type: string };
 
 export const experiences: CvRow[] = [
-  { year: "2026", name: "Freelance Brand Designer", type: "-" },
   { year: "2025", name: "2025 Hongik University Visual Communication Degree Show, Space Design", type: "Hongik Univ." },
   { year: "2025", name: "LG Crew 5th - Laundry CX Research Team", type: "LG Electronics" },
   { year: "2024", name: "Graphic Design Intern", type: "Studio Roam" },
