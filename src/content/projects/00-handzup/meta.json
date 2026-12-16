@@ -1,0 +1,24 @@
+{
+  "projectName": "Handz-Up",
+  "year": "2026",
+  "type": "Self-Initiated (Academic)",
+  "tags": [
+    "Interface",
+    "Web"
+  ],
+  "wip": false,
+  "keyColor": "#FC6017",
+  "home": [
+    1,
+    0.3
+  ],
+  "prototype": "/prototypes/handz-up/index.html",
+  "overview_en": "**Plugin for hands-on, face-free online meetings**\n\n**Introduction**\nHandz-Up is a video-meeting plugin for gesture-based reactions and face-free presence. We aimed to make online meetings more active, closer to meeting in person, without asking people to leave the tools they already use.\n\n**My Role**\nI led the visual and interface design. I proposed the plugin format and the responsive profile, and designed the gesture screens, menu and gesture icons. I also took part in user research and collaborated with the developer to make the web prototype.",
+  "scope": "Interface, Web",
+  "team": [
+    "Fiv-G"
+  ],
+  "collaborators": [
+    "Haeree Na, Ari Wang, Hyebeen Park, Eunje Heo, Ruyi Lai"
+  ]
+}

@@ -290,7 +290,7 @@ export default function App() {
                 keyColor={project.keyColor}
               />
               <div style={{ paddingTop: "9px" }}>
-                {project.type !== "Personal" && (
+                {!/^(Personal|Self-Initiated)/.test(project.type) && (
                   <div style={{ ...text16, color: "#262626", opacity: 0.7 }}>{project.type}</div>
                 )}
                 <div style={{ ...text16, lineHeight: "22px", color: "#262626" }}>{project.projectName}</div>

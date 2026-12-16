@@ -333,7 +333,7 @@ export function ProjectCard({ year, projectName, type, tags, image, award = fals
             transition: mobileTransition ? "opacity 0.3s ease 0.3s" : "none",
           }}
         >
-          {type !== "Personal" && <span
+          {!/^(Personal|Self-Initiated)/.test(type) && <span
             style={{
               fontFamily: "'Switzer', sans-serif",
               fontSize: "14px",
@@ -560,7 +560,7 @@ export function ProjectCard({ year, projectName, type, tags, image, award = fals
               >
                 {year}
               </span>
-              {type !== "Personal" && <span
+              {!/^(Personal|Self-Initiated)/.test(type) && <span
                 className="text-[#bababa]"
                 style={{ fontFamily: "'Switzer', sans-serif", fontSize: "20px", lineHeight: "21px", letterSpacing: "-0.076px", fontWeight: 400, opacity: 0.7 }}
               >
@@ -631,7 +631,7 @@ export function ProjectCard({ year, projectName, type, tags, image, award = fals
               >
                 {year}
               </span>
-              {type !== "Personal" && <span
+              {!/^(Personal|Self-Initiated)/.test(type) && <span
                 className="text-[#262626]"
                 style={{ fontFamily: "'Switzer', sans-serif", fontSize: "20px", lineHeight: "21px", letterSpacing: "-0.076px", fontWeight: 400, opacity: 0.7 }}
               >

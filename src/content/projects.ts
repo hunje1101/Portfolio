@@ -80,6 +80,11 @@ export type Project = {
    * If omitted, all photos are stacked one per row.
    */
   layout?: string[][];
+  /**
+   * Playable web prototype shown at the top of the detail page (desktop), e.g.
+   * "/prototypes/handz-up/index.html" — files live in public/prototypes/.
+   */
+  prototype?: string;
   /** Auto-globbed media URLs from the project folder */
   photos: string[];
   /** filename → resolved URL map for layout lookups */
