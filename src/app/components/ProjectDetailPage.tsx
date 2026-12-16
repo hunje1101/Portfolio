@@ -305,6 +305,47 @@ function OverviewContent({ project, paragraphs, showKorean, hasKorean, onToggleL
   );
 }
 
+/* ── Playable prototype (desktop) / poster + note (mobile) ── */
+
+function PrototypeEmbed({ src, poster, title, isMobile }: { src: string; poster: string; title: string; isMobile: boolean }) {
+  const frameRef = useRef<HTMLDivElement>(null);
+  const note = font(isMobile ? 14 : 16, { color: "#888", lineHeight: "1.4", margin: 0 });
+
+  if (isMobile) {
+    return (
+      <>
+        <div style={{ width: "100%", overflow: "hidden", borderRadius: "2px", backgroundColor: "#d9d9d9" }}>
+          <ImageWithFallback src={poster} alt={title} style={{ width: "100%", height: "auto", display: "block" }} />
+        </div>
+        <p style={note}>The interactive prototype is available on desktop.</p>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <div ref={frameRef} style={{ width: "100%", aspectRatio: "2000 / 1293", backgroundColor: "#0c0c0e", overflow: "hidden", borderRadius: "2px" }}>
+        <iframe
+          src={src}
+          title={`${title} prototype`}
+          allow="camera; microphone; fullscreen; autoplay"
+          style={{ width: "100%", height: "100%", border: 0, display: "block" }}
+        />
+      </div>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "16px" }}>
+        <p style={note}>Live prototype. Allow camera and microphone to try gestures. Press the orange profile to activate the responsive non-profile. Best in Chrome.</p>
+        <button
+          className="tree-toggle"
+          onClick={() => frameRef.current?.requestFullscreen?.()}
+          style={{ ...font(16, { fontWeight: 400 }), background: "none", border: "none", padding: 0, cursor: "pointer", whiteSpace: "nowrap", flexShrink: 0 }}
+        >
+          Full screen
+        </button>
+      </div>
+    </>
+  );
+}
+
 /* ── Main component ── */
 
 export function ProjectDetailPage({ project }: { project: Project }) {
@@ -415,9 +456,11 @@ export function ProjectDetailPage({ project }: { project: Project }) {
             </button>
           )}
 
-          {/* Images / layout */}
+          {/* Images / layout (a playable prototype replaces the image stack) */}
           <div style={{ display: "flex", flexDirection: "column", gap: "8px", position: "relative" }}>
-            {project.layout?.length ? (
+            {project.prototype ? (
+              <PrototypeEmbed src={project.prototype} poster={project.image} title={project.projectName} isMobile={isMobile} />
+            ) : project.layout?.length ? (
               project.layout.map((row, i) => (
                 <LayoutRow key={i} row={row} photoMap={project.photoMap} projectName={project.projectName} gap={8} />
               ))

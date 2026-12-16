@@ -1,0 +1,1060 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Handz-Up — Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #15161a;
+    --bar: #1f2024;
+    --tile: #26272b;
+    --stage: #222327;
+    --side: #1d1e22;
+    --card: #2b2c30;
+    --text: #e8e8e8;
+    --muted: #909192;
+    --blue: #2f8cff;
+    --orange: #fc6017;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: #0c0c0e; overflow: hidden; font-family: Inter, -apple-system, "Apple SD Gothic Neo", sans-serif; color: var(--text); }
+  /* Design frame 1728×1117, laid out at 2000×1293 (same ratio) and scaled to the viewport */
+  #frame { position: absolute; left: 50%; top: 50%; width: 2000px; height: 1293px; background: var(--bg); transform-origin: 0 0; overflow: hidden; border-radius: 14px; }
+  .abs { position: absolute; }
+
+  /* Title bar */
+  #titlebar { left: 0; top: 0; width: 2000px; height: 68px; background: var(--bar); }
+  .light { width: 19px; height: 19px; border-radius: 50%; position: absolute; top: 24px; }
+  #title { position: absolute; left: 126px; top: 20px; display: flex; align-items: center; gap: 8px; font-size: 17px; color: #d6d6d6; }
+  #title .i { width: 22px; height: 22px; border: 1.6px solid #d6d6d6; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 600; }
+  #tb-right { position: absolute; right: 28px; top: 16px; display: flex; align-items: center; gap: 30px; color: #d6d6d6; font-size: 19px; }
+
+  /* Participant strip */
+  .ptile { top: 72px; width: 277px; height: 158px; background: var(--tile); border-radius: 4px; overflow: hidden; }
+  .ptile .av { position: absolute; left: 50%; top: 31px; width: 104px; height: 104px; margin-left: -52px; border-radius: 50%; display: grid; place-items: center; font-size: 42px; color: #fff; letter-spacing: -1px; }
+  .name { position: absolute; display: flex; align-items: center; gap: 6px; background: rgba(10,10,12,.85); color: #eee; border-radius: 4px; padding: 3px 10px 3px 8px; font-size: 19px; white-space: nowrap; }
+  .ptile .name { left: 8px; top: 121px; }
+  .mic-ic { width: 18px; height: 18px; flex: none; }
+  #viewbtn { left: 1389px; top: 83px; width: 108px; height: 50px; background: #2b2c30; border-radius: 6px; display: flex; align-items: center; justify-content: center; gap: 10px; color: #8a8a8a; font-size: 21px; }
+
+  /* Stage */
+  #stage { left: 12px; top: 242px; width: 1503px; height: 881px; background: var(--stage); overflow: hidden; }
+  #fx { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
+  .trail { position: absolute; left: 0; top: 0; width: 330px; height: 330px; border-radius: 50%; will-change: transform, opacity; z-index: 1; pointer-events: none; }
+  .trail.g1 { background: radial-gradient(78.18% 78.18% at 31.75% 74.39%, rgba(252,96,23,.20) 52.72%, rgba(252,96,23,0) 79.66%), radial-gradient(50.57% 50.57% at 61.4% 63.86%, rgba(252,96,23,.20) 47.17%, rgba(252,96,23,0) 95.19%); }
+  .trail.g2 { background: radial-gradient(49.73% 49.73% at 41.75% 46.84%, rgba(252,96,23,.10) 52.72%, rgba(252,96,23,0) 100%), radial-gradient(55.53% 55.53% at 52.81% 58.99%, rgba(252,96,23,.10) 73.06%, rgba(252,96,23,0) 100%); }
+  #avatar { position: absolute; left: 0; top: 0; width: 330px; height: 330px; border-radius: 50%; background: var(--orange); display: grid; place-items: center; will-change: transform; z-index: 3; cursor: pointer; }
+  /* Flat disc; only the initials sit on an invisible sphere behind it */
+  #avatar { overflow: hidden; perspective: 1100px; }
+  #sphere { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; }
+  .glyph { position: absolute; font-size: 128px; font-weight: 400; color: #fff; line-height: 1; white-space: pre; backface-visibility: hidden; will-change: transform, opacity; }
+  #stage .name { left: 12px; top: 830px; font-weight: 600; z-index: 4; }
+
+  /* Gesture menu (collapsed bar by default) */
+  /* Both menu states are the designer's PNGs, scaled so the orange panel spans exactly the video height
+     (stage top 242 → bottom 1123) and its right edge sits on the stage's right edge (x 1515).
+     open  menu.png        704×2349, panel y 32–2315, right 679 → ×0.3857
+     closed menu_closed.png 217×2523, panel y 33–2489, right 192 → ×0.3586 */
+  #gesture { left: 1253px; top: 229.7px; width: 271.5px; height: 906px; z-index: 5; }
+  #gmenu { position: absolute; left: 0; top: 0; width: 271.5px; height: 906px; display: block; pointer-events: none; }
+  #gclosed { display: none; position: absolute; left: 0; top: 0; width: 77.8px; height: 904.8px; pointer-events: none; }
+  .ghot { position: absolute; border-radius: 11px; cursor: pointer; transition: box-shadow .2s; }
+  .ghot.active { box-shadow: inset 0 0 0 3px #fff, 0 0 22px rgba(255,255,255,.6); }
+  #gtab { position: absolute; left: 16px; top: 57px; width: 42px; height: 75px; cursor: pointer; }
+  #gesture.collapsed { left: 1446.2px; top: 230.2px; width: 77.8px; height: 904.8px; }
+  #gesture.collapsed #gmenu, #gesture.collapsed .ghot { display: none; }
+  #gesture.collapsed #gclosed { display: block; }
+  #gesture.collapsed #gtab { left: 15px; top: 53px; width: 37px; height: 67px; }
+  /* Tooltip beside the closed tab (measured from the design: 265×67, 13px gap, centred on the tab) */
+  #gmtip { position: absolute; right: 552px; top: 284px; padding: 13px 21px; border-radius: 10px; background: rgba(62,60,60,.92); color: #fff; font-size: 16px; line-height: 20px; font-weight: 500; white-space: nowrap; z-index: 6; pointer-events: none; opacity: 0; transition: opacity .3s; }
+  #gmtip.show { opacity: 1; }
+
+  /* Sidebar */
+  #side { left: 1515px; top: 68px; width: 485px; height: 1225px; background: var(--side); z-index: 6; }
+  #side .hdr { position: absolute; left: 0; right: 0; top: 18px; text-align: center; font-size: 17px; color: #d0d0d0; }
+  #side .hdr-ic { position: absolute; right: 22px; top: 18px; display: flex; gap: 18px; align-items: center; color: #ddd; }
+  .tab { position: absolute; top: 72px; width: 58px; height: 58px; border-radius: 12px; display: grid; place-items: center; }
+  .tablbl { position: absolute; top: 135px; font-size: 15px; }
+  #bubbles { left: 9px; top: 174px; width: 458px; height: 218px; background: var(--card); border-radius: 10px; overflow: hidden; }
+  #bubbles b { position: absolute; left: 17px; top: 12px; font-size: 23px; font-weight: 700; color: #c9c9c9; }
+  #bubbles .track { position: absolute; left: 17px; right: 12px; bottom: 9px; height: 3px; background: #3a3b3f; border-radius: 2px; }
+  #bubbles .track i { position: absolute; left: 0; width: 135px; top: 0; bottom: 0; background: #6a6b6f; border-radius: 2px; }
+  #clouds { position: absolute; left: 18px; right: 0; top: 50px; height: 155px; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+  #clouds::-webkit-scrollbar { display: none; }
+  .cloud { position: relative; flex: none; width: 116px; height: 155px; }
+  .cloud .q { font-size: 10px; line-height: 13px; color: var(--muted); height: 26px; overflow: hidden; }
+  .cloud svg { position: absolute; left: 0; top: 34px; }
+  .cloud .t { position: absolute; left: 13px; right: 8px; top: 64px; font-size: 11px; line-height: 14px; color: #1a1a1a; }
+  .cloud .face { position: absolute; left: 3px; top: 115px; width: 22px; height: 22px; border-radius: 50%; border: 2px solid #fff; color: #fff; font-size: 5px; display: grid; place-items: center; }
+  .cloud .tm { position: absolute; right: 8px; top: 136px; font-size: 13px; color: var(--muted); }
+  #chathdr { left: 8px; top: 406px; width: 459px; height: 47px; background: #3a3b3f; font-size: 23px; font-weight: 700; color: #bdbdbd; padding: 10px 12px; }
+  .msg { position: absolute; font-size: 18px; line-height: 22px; border-radius: 14px; padding: 13px 20px; }
+  .meta { position: absolute; font-size: 14px; color: var(--muted); }
+  .meta em { font-style: normal; color: var(--blue); }
+  .ini { position: absolute; left: 20px; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; color: #fff; }
+  #composer { left: 0; top: 1059px; width: 485px; height: 166px; background: #18191d; }
+  #who { position: absolute; left: 0; top: 0; width: 100%; height: 32px; background: #33343a; text-align: center; font-size: 16px; line-height: 32px; color: #bdbdbd; }
+
+  /* Toolbar */
+  .tbtn { position: absolute; top: 1205px; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 16px; color: #cfcfcf; cursor: pointer; user-select: none; }
+  .tbtn.on { color: #fff; font-weight: 700; }
+  .caret { position: absolute; top: 1213px; color: #cfcfcf; font-size: 13px; }
+
+  #hint { position: absolute; left: 24px; top: 1130px; font-size: 14px; color: #77787c; transition: opacity .4s; }
+  #hint kbd { background: #2c2d31; border-radius: 4px; padding: 1px 6px; color: #ddd; font-family: inherit; }
+  #headstat { position: absolute; left: 1100px; top: 1130px; font-size: 14px; color: #77787c; }
+
+  /* ---------- Video-on mode ---------- */
+  #camview { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); display: none; z-index: 0; background: #2a2b2f; }
+  #camerr { position: absolute; left: 0; width: 1485px; top: 380px; text-align: center; font-size: 22px; line-height: 1.7; color: #8d8e92; display: none; z-index: 1; }
+  #camerr kbd { background: #3a3b3f; border-radius: 4px; padding: 1px 8px; color: #eee; font-family: inherit; }
+  #stage.video #camview { display: block; }
+  #stage.video #trails, #stage.video #fx, #stage.video #avatar { display: none; }
+  #stage.video.noCam #camerr { display: block; }
+
+  /* Gesture feedback: pill + icon, bottom-centre of the video */
+  #gui { position: absolute; left: 742px; top: 0; width: 0; height: 881px; z-index: 6; pointer-events: none; }
+  #gpill { position: absolute; left: 0; bottom: 44px; height: 68px; padding: 0 40px; border-radius: 34px; display: flex; align-items: center; gap: 16px; white-space: nowrap; font-size: 31px; font-weight: 500; color: #fff; overflow: hidden; opacity: 0; transform: translateX(-50%) scale(.9); transition: opacity .25s, transform .3s cubic-bezier(.3,1.5,.6,1); }
+  #gpill.show { opacity: 1; transform: translateX(-50%) scale(1); }
+  #gpill > * { position: relative; z-index: 1; }
+  #gpill .fill { position: absolute; inset: 0; z-index: 0; }
+  #gpill[data-kind="load"] { background: linear-gradient(180deg, #1b1313 0%, #352c2c 55%, #5b5353 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 8px 28px rgba(0,0,0,.35); }
+  #gpill[data-kind="load"] .fill { background: linear-gradient(to top, #ff6418 0%, rgba(255,100,24,.9) calc(var(--p) * 30%), rgba(255,100,24,0) calc(var(--p) * 85% + 1%)); opacity: calc(var(--p) * 3); }
+  #gpill[data-kind="solid"] { background: linear-gradient(180deg, #ff7d3a, #fb5a12); box-shadow: 0 8px 28px rgba(252,96,23,.35); }
+  #gpill[data-kind="sent"] { height: 62px; background: #ffe9df; border: 2px solid #ff8d5a; color: #ff7a3d; font-size: 30px; font-weight: 600; padding: 0 34px 0 26px; }
+  #gpill[data-kind="cancel"] { height: 62px; background: rgba(66,80,90,.82); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); color: #a3abb1; font-size: 30px; font-weight: 600; padding: 0 34px 0 26px; box-shadow: inset 0 1px 0 rgba(255,255,255,.12); }
+  .dots { display: flex; gap: 8px; margin-left: 4px; }
+  .dots i { width: 8px; height: 8px; border-radius: 50%; background: #fff4dc; box-shadow: 0 0 8px 1px #ffbf6a; animation: dotpulse 1.2s infinite ease-in-out; }
+  .dots i:nth-child(2) { animation-delay: .2s; } .dots i:nth-child(3) { animation-delay: .4s; }
+  @keyframes dotpulse { 0%, 100% { opacity: .45; } 40% { opacity: 1; } }
+  #gicon { position: absolute; left: 0; bottom: 20px; opacity: 0; transform: translateX(-50%) scale(.85); transition: opacity .25s, transform .35s cubic-bezier(.3,1.5,.6,1); }
+  #gicon.show { opacity: 1; transform: translateX(-50%) scale(1); }
+  .holdic { position: relative; width: 150px; height: 150px; }
+  /* core = crop of the designer's hold.png (glowing chat icon), ring is drawn live around it */
+  .stack { position: relative; }
+  /* Tooltip under the bubble: measured from the design (235×58 on the 1728 frame) */
+  #gtip { position: absolute; left: 0; bottom: 14px; transform: translateX(-50%) translateY(6px); padding: 12px 18px; border-radius: 8px; background: rgba(22,22,24,.78); color: #fff; font-size: 16px; line-height: 20px; font-weight: 500; white-space: nowrap; opacity: 0; transition: opacity .3s, transform .3s; }
+  #gtip.show { opacity: 1; transform: translateX(-50%); }
+  .stack > img { position: absolute; left: 0; bottom: 0; display: block; }
+  .cpill { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); height: 53px; padding: 0 28px; border-radius: 27px; display: flex; align-items: center; gap: 10px; white-space: nowrap; font-size: 27px; font-weight: 500; color: #fff; }
+  .cpill.solid { background: linear-gradient(180deg, #ff7d3a, #fb5a12); box-shadow: 0 6px 20px rgba(252,96,23,.3); }
+  .cpill.cancel { background: rgba(66,80,90,.82); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); color: #a3abb1; font-weight: 600; box-shadow: inset 0 1px 0 rgba(255,255,255,.12); }
+  .ringbase { position: absolute; box-sizing: border-box; border-radius: 50%; border: solid #6e6e6e; display: grid; place-items: center; }
+  .miccore { width: 64%; height: 64%; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle, #ffb689 0%, #fc6a24 48%, rgba(252,96,23,0) 72%); }
+  .miccore svg { filter: drop-shadow(0 0 3px rgba(255,255,255,.9)); }
+  /* Hold ring: an orange sweep that fills only inside the grey ring's line */
+  .ringfill { position: absolute; border-radius: 50%;
+    background: conic-gradient(from 0deg, #ffc49e 0deg, #ff6418 calc(var(--p) * 360deg), transparent calc(var(--p) * 360deg));
+    -webkit-mask: radial-gradient(circle closest-side, transparent calc(var(--in) - .5px), #000 var(--in), #000 calc(var(--out) - .5px), transparent var(--out));
+            mask: radial-gradient(circle closest-side, transparent calc(var(--in) - .5px), #000 var(--in), #000 calc(var(--out) - .5px), transparent var(--out)); }
+  .pfill { position: absolute; mix-blend-mode: screen; pointer-events: none;
+    background: linear-gradient(to top, #ff6418 0%, rgba(255,100,24,.95) calc(var(--p) * 35%), rgba(255,100,24,0) calc(var(--p) * 90% + 1%)); }
+
+  /* Voice bubble: translucent cloud that blurs what's behind it */
+  #bubble { position: absolute; left: 0; top: 0; width: 760px; height: 600px; z-index: 7; pointer-events: none; opacity: 0; transform-origin: 50% 50%; }
+  #bblur { position: absolute; inset: 0; backdrop-filter: blur(24px) saturate(1.05); -webkit-backdrop-filter: blur(24px) saturate(1.05); background: radial-gradient(ellipse at 40% 35%, rgba(255,196,150,.30), rgba(255,130,60,.16) 70%); }
+  #bline { position: absolute; inset: 0; width: 760px; height: 600px; overflow: visible; }
+  #bline path { fill: none; stroke: #ff8a3d; stroke-width: 3.5; filter: drop-shadow(0 0 5px rgba(255,120,40,.95)) drop-shadow(0 0 16px rgba(255,100,20,.55)); }
+  #btext { position: absolute; left: 120px; right: 120px; top: 50%; transform: translateY(-50%); font-size: 38px; line-height: 50px; color: #fff; text-shadow: 0 1px 10px rgba(0,0,0,.25); word-break: break-word; }
+  #btext.empty { color: rgba(255,255,255,.65); }
+  #btext .caret { display: inline-block; width: 3px; height: 36px; margin-left: 6px; vertical-align: -5px; background: #fff; animation: dotpulse 1s infinite; }
+  #bcount { position: absolute; right: 150px; bottom: 96px; font-size: 18px; color: rgba(255,255,255,.75); }
+
+  .cloud.mine { animation: popin .5s cubic-bezier(.3,1.6,.6,1); }
+  .cloud.mine svg { animation: glow 3s ease-out forwards; }
+  @keyframes popin { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes glow { from { filter: drop-shadow(0 0 10px rgba(252,96,23,1)); } to { filter: none; } }
+</style>
+</head>
+<body>
+<div id="frame">
+  <!-- Title bar -->
+  <div id="titlebar" class="abs">
+    <span class="light" style="left:21px;background:#ff5f57"></span>
+    <span class="light" style="left:51px;background:#febc2e"></span>
+    <span class="light" style="left:80px;background:#28c840"></span>
+    <div id="title"><span class="i">i</span>Fifth-G’s Zoom Meeting</div>
+    <div id="tb-right">
+      <svg width="24" height="26" viewBox="0 0 24 26"><path d="M12 1 2 5v7c0 6 4.3 10.7 10 13 5.7-2.3 10-7 10-13V5z" fill="#22c55e"/><path d="m7 13 3.5 3.5L17 10" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ddd" stroke-width="1.8"><path d="M4 20l1-5L16 4l4 4L9 19z"/><path d="m14 6 4 4"/></svg>
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ddd" stroke-width="1.8"><path d="M10 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/><path d="M18 2v4M16 4h4"/></svg>
+      <svg width="22" height="22" viewBox="0 0 22 22" fill="#ddd"><rect x="0" y="0" width="5.5" height="5.5" rx="1"/><rect x="8.2" y="0" width="5.5" height="5.5" rx="1"/><rect x="16.5" y="0" width="5.5" height="5.5" rx="1"/><rect x="0" y="8.2" width="5.5" height="5.5" rx="1"/><rect x="8.2" y="8.2" width="5.5" height="5.5" rx="1"/><rect x="16.5" y="8.2" width="5.5" height="5.5" rx="1"/><rect x="0" y="16.5" width="5.5" height="5.5" rx="1"/><rect x="8.2" y="16.5" width="5.5" height="5.5" rx="1"/><rect x="16.5" y="16.5" width="5.5" height="5.5" rx="1"/></svg>
+      <span>Sign in</span>
+    </div>
+  </div>
+
+  <!-- Participants -->
+  <div id="strip"></div>
+  <div id="viewbtn" class="abs">
+    <svg width="20" height="18" viewBox="0 0 20 18" fill="#8a8a8a"><rect x="0" y="0" width="20" height="5" rx="1"/><rect x="0" y="7" width="6" height="5" rx="1"/><rect x="7" y="7" width="6" height="5" rx="1"/><rect x="14" y="7" width="6" height="5" rx="1"/><rect x="0" y="13" width="20" height="5" rx="1"/></svg>View
+  </div>
+
+  <!-- Stage -->
+  <div id="stage" class="abs">
+    <video id="camview" playsinline muted autoplay></video>
+    <div id="camerr"></div>
+    <div id="gui"><div id="gicon"></div><div id="gpill"></div><div id="gtip">To send your bubble chat,<br/>swipe the bubble to the right with both hands</div></div>
+    <div id="trails"></div>
+    <canvas id="fx"></canvas>
+    <div id="avatar" title="클릭: 머리 움직임 연결"><div id="sphere"></div></div>
+    <div class="name" id="selfname"><span class="micslot"></span>Me User</div>
+  </div>
+
+  <!-- Bubble chat: voice memo cloud (lives in the frame so it can fly to the sidebar) -->
+  <div id="bubble"><div id="bclip" style="position:absolute;inset:0"><div id="bblur"></div></div><svg id="bline"><path/></svg><div id="btext"></div><div id="bcount"></div></div>
+
+  <!-- Gesture menu -->
+  <div id="gesture" class="abs collapsed">
+    <img id="gclosed" src="assets/menu_closed.png" alt="">
+    <div id="gtab" title="Gesture Menu"></div>
+    <!-- Expanded: the designer's menu.png, scaled to the video height; invisible hotspots sit on its cards -->
+    <img id="gmenu" src="assets/menu.png" alt="Gesture Menu">
+    <div class="ghot" id="g-unmute" style="left:84px;top:323px;width:155px;height:154px"></div>
+    <div class="ghot" id="g-cursor" style="left:84px;top:488px;width:155px;height:154px"></div>
+    <div class="ghot" id="g-bubble" style="left:84px;top:654px;width:155px;height:154px"></div>
+  </div>
+
+  <div id="gmtip">Drag here or raise both hands<br/>to open the gesture menu</div>
+
+  <!-- Sidebar -->
+  <div id="side" class="abs">
+    <div class="hdr">Eunje Heo님의 Zoom 회의</div>
+    <div class="hdr-ic">
+      <span style="letter-spacing:2px;font-weight:700">•••</span>
+      <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="#ddd" stroke-width="2"><path d="M13 2h7v7M20 2l-9 9M17 13v6H3V5h6"/></svg>
+      <svg width="20" height="20" viewBox="0 0 20 20" stroke="#ddd" stroke-width="2.4"><path d="M3 3l14 14M17 3 3 17"/></svg>
+    </div>
+    <div class="tab" style="left:15px;border:2.5px solid var(--blue)">
+      <svg width="30" height="26" viewBox="0 0 30 26" fill="var(--blue)"><circle cx="9" cy="5" r="4"/><circle cx="21" cy="5" r="4"/><circle cx="4" cy="13" r="3.5"/><circle cx="26" cy="13" r="3.5"/><path d="M8 25c-3 0-4-3-2-6l5-6c2-3 6-3 8 0l5 6c2 3 1 6-2 6-3 0-4-1-7-1s-4 1-7 1z"/></svg></div>
+    <div class="tablbl" style="left:13px;color:var(--blue)">Everyone</div>
+    <div style="position:absolute;left:96px;top:84px;width:2px;height:40px;background:#3a3b3f"></div>
+    <div class="tab" style="left:118px;border:1.5px solid #666">
+      <svg width="20" height="20" viewBox="0 0 20 20" stroke="var(--blue)" stroke-width="2.4"><path d="M10 2v16M2 10h16"/></svg></div>
+    <div class="tablbl" style="left:116px;color:#bbb">New chat</div>
+
+    <div id="bubbles" class="abs"><b>Bubbles</b><div id="clouds"></div><div class="track"><i></i></div></div>
+    <div id="chathdr" class="abs">Chat</div>
+
+    <div class="msg" style="left:154px;top:463px;width:302px;background:#fdf6f1;color:#151515">Try this link https://<br/>www.rca.ac.uk/more/work-<br/>at-the-rca/</div>
+    <div class="meta" style="left:154px;top:561px">From Me to <em>Everyone</em></div>
+    <div class="meta" style="left:424px;top:561px">16:00</div>
+
+    <div class="meta" style="left:82px;top:601px;color:#ddd;font-size:15px">⛶ Screenshot from Me User’s presentation</div>
+    <div style="position:absolute;left:68px;top:625px;width:3px;height:188px;background:#555"></div>
+    <div style="position:absolute;left:85px;top:625px;width:297px;height:188px;border-radius:3px;overflow:hidden;background:radial-gradient(ellipse at 50% 20%,#3a4d66,#0e1622 70%)">
+      <div style="position:absolute;left:0;right:0;bottom:0;height:60px;background:repeating-linear-gradient(90deg,rgba(120,150,190,.25) 0 1px,transparent 1px 22px),linear-gradient(transparent,rgba(70,100,140,.4))"></div>
+      <svg width="297" height="188" style="position:absolute;inset:0"><text x="80" y="47" font-size="8" fill="#ddd">A</text><text x="243" y="47" font-size="8" fill="#ddd">B</text><g id="dotsA"></g></svg>
+    </div>
+
+    <div class="ini" style="top:838px;background:#2f7bff">N.H</div>
+    <div class="msg" style="left:67px;top:823px;width:320px;background:#2d333d;color:#f2f2f2">That is so CoOL!! I love how you interpret this topic.</div>
+    <div class="meta" style="left:80px;top:899px">From Haeri to <em>Everyone</em></div>
+    <div class="meta" style="left:349px;top:899px">16:00</div>
+
+    <div class="ini" style="top:959px;background:#ff33ea">H.P</div>
+    <div class="msg" style="left:67px;top:945px;width:320px;background:#2b2631;color:#f2f2f2">Can you send this file after the meeting?&nbsp; plz</div>
+    <div class="meta" style="left:80px;top:1020px">From Hyevy to <em style="color:#c06bd8">Eunje</em></div>
+    <div class="meta" style="left:349px;top:1012px">16:04</div>
+
+    <div id="composer" class="abs">
+      <div id="who">👤 Who can see your messages?</div>
+      <div style="position:absolute;left:14px;top:44px;font-size:17px;color:#8a8a8a">Message everyone</div>
+      <div style="position:absolute;left:14px;top:120px;display:flex;gap:26px;align-items:center;color:#bbb;font-size:20px">
+        <span style="font-family:serif">T</span><span>☺</span><span>▢</span><span>⧉ ˅</span>
+      </div>
+      <div style="position:absolute;right:18px;top:116px;width:30px;height:30px;border-radius:6px;background:#3a3b3f"></div>
+    </div>
+  </div>
+
+  <!-- Toolbar -->
+  <div class="tbtn" style="left:52px" id="btn-audio"><span id="audio-ic"></span>Audio</div>
+  <span class="caret" style="left:112px">⌃</span>
+  <div class="tbtn" style="left:172px" id="btn-video"><span id="video-ic"></span>Video</div>
+  <span class="caret" style="left:232px">⌃</span>
+  <div class="tbtn" style="left:496px"><svg width="34" height="32" viewBox="0 0 34 32" fill="none" stroke="#ddd" stroke-width="2"><circle cx="9" cy="9" r="5"/><circle cx="23" cy="9" r="5"/><path d="M1 28c0-6 4-9 8-9s8 3 8 9zM17 28c0-6 2-9 6-9s8 3 8 9z"/></svg>Participants</div>
+  <span style="position:absolute;left:563px;top:1205px;font-size:15px;color:#aaa">6</span>
+  <span class="caret" style="left:588px">⌃</span>
+  <div class="tbtn" style="left:646px"><svg width="34" height="32" viewBox="0 0 34 32" fill="none" stroke="#ddd" stroke-width="2"><path d="M3 4h28v18H14l-7 7v-7H3z"/></svg>Chat</div>
+  <span class="caret" style="left:700px">⌃</span>
+  <div class="tbtn" style="left:758px"><svg width="36" height="32" viewBox="0 0 36 32" fill="none" stroke="#ddd" stroke-width="2"><path d="M18 29S3 20 3 10a7.5 7.5 0 0 1 15-2 7.5 7.5 0 0 1 15 2c0 10-15 19-15 19z"/></svg>React</div>
+  <div class="tbtn" style="left:874px"><svg width="38" height="32" viewBox="0 0 38 32" fill="none" stroke="#ddd" stroke-width="2"><rect x="2" y="3" width="34" height="24" rx="2"/><path d="M19 22V9M13 14l6-6 6 6"/></svg>Share</div>
+  <span class="caret" style="left:932px">⌃</span>
+  <div class="tbtn" style="left:975px"><svg width="30" height="32" viewBox="0 0 30 32" fill="none" stroke="#ddd" stroke-width="2"><path d="M15 2 3 6v9c0 7 5 12 12 15 7-3 12-8 12-15V6z"/><path d="M15 2v28M3 15h24"/><path d="M15 2 27 6v9H15z" fill="#ddd"/></svg>Host tools</div>
+  <div class="tbtn" style="left:1105px"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="#ddd" stroke-width="2"><circle cx="16" cy="16" r="14"/><circle cx="10" cy="16" r="1.6" fill="#ddd"/><circle cx="16" cy="16" r="1.6" fill="#ddd"/><circle cx="22" cy="16" r="1.6" fill="#ddd"/></svg>More</div>
+  <div class="tbtn" style="left:1423px"><svg width="34" height="32" viewBox="0 0 34 32"><path d="M10 2h14l8 14-8 14H10L2 16z" fill="none" stroke="#ff3b5c" stroke-width="2.4"/><path d="M12 10l10 12M22 10 12 22" stroke="#fff" stroke-width="3"/></svg>End</div>
+
+  <video id="cam" playsinline muted autoplay style="position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none"></video>
+  <div id="hint">Audio = 목소리 · M.U 클릭 / <kbd>H</kbd> = 머리 움직임 (영상은 표시되지 않음) · <kbd>D</kbd> 데모 · Video / <kbd>V</kbd> = 비디오 + Bubble Chat 제스처</div>
+  <div id="headstat"></div>
+</div>
+
+<script>
+/* ---------- Static UI ---------- */
+const MIC_OFF = `<svg class="mic-ic" viewBox="0 0 18 18" fill="none" stroke="#ff3b30" stroke-width="1.8"><rect x="6" y="1.5" width="6" height="10" rx="3"/><path d="M3 9a6 6 0 0 0 12 0M9 15v2"/><path d="M2 17 16 1" stroke-width="2"/></svg>`;
+const MIC_ON  = `<svg class="mic-ic" viewBox="0 0 18 18" fill="none" stroke="#fff" stroke-width="1.8"><rect x="6" y="1.5" width="6" height="10" rx="3"/><path d="M3 9a6 6 0 0 0 12 0M9 15v2"/></svg>`;
+const AUDIO_OFF = `<svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="#ddd" stroke-width="2"><rect x="12" y="3" width="10" height="18" rx="5"/><path d="M6 16a11 11 0 0 0 22 0M17 27v5"/><path d="M5 31 29 3" stroke="#ff3b5c" stroke-width="2.6"/></svg>`;
+const AUDIO_ON  = `<svg width="34" height="34" viewBox="0 0 34 34"><rect x="12" y="3" width="10" height="18" rx="5" fill="#fff"/><path d="M6 16a11 11 0 0 0 22 0M17 27v5" fill="none" stroke="#fff" stroke-width="2.2"/></svg>`;
+
+const people = [
+  ["F", "Fifth-G", "#14d43a"], ["H.P", "Hyevy Park", "#ff33ea"], ["H.N", "Haeri Na", "#2f7bff"],
+  ["A.W", "Ari Wang", "#ff8a24"], ["L.L", "Lai Louise", "#ff2e2e"], ["E.H", "Eunje Heo", "#fcefe1"],
+];
+const strip = document.getElementById("strip");
+people.forEach(([ini, name, col], i) => {
+  const t = document.createElement("div");
+  t.className = "ptile abs";
+  t.style.left = 24 + i * 283 + "px";
+  if (i === 5) t.style.width = "80px";
+  t.innerHTML = (i < 5 ? `<div class="av" style="background:${col}">${ini}</div>` : "") + `<div class="name">${MIC_OFF}${name}</div>`;
+  strip.appendChild(t);
+});
+
+let dots = "";
+for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) dots += `<circle cx="${57 + c * 16}" cy="${82 + r * 15}" r="5" fill="#e6ecf3"/>`;
+[[220,98],[234,84],[248,98],[234,112],[256,82],[262,112],[214,118],[244,124]].forEach(([x,y]) => dots += `<circle cx="${x}" cy="${y}" r="5" fill="#e6ecf3"/>`);
+document.getElementById("dotsA").innerHTML = dots;
+
+// Bubbles: cloud-shaped replies (white · 85%), horizontally scrollable
+const CLOUD = `<svg width="116" height="100" viewBox="0 0 116 100"><path fill="rgba(255,255,255,.85)" d="M30 16c4-10 18-14 28-8 8-8 24-6 30 4 12 0 20 10 18 20 10 6 10 22 0 28 2 12-8 22-20 20-6 10-22 12-30 4-10 8-26 6-32-4-12 2-22-8-20-18-8-6-8-20 2-26-2-12 10-22 24-20z"/></svg>`;
+const Q = "So what I thought about this artist’s work and…";
+const clouds = [
+  [Q, "Totally agree.<br/>Love that idea.", "F", "#14d43a", "16:00"],
+  [Q, "I recommend this<br/>reference to you<br/>because this…", "A.W", "#ff8a24", "16:00"],
+  [Q, "I have a question.<br/>Could you explain<br/>this concept…", "H.N", "#2f7bff", "16:01"],
+  ["This artist shows how she perceives the…", "So inspiring but<br/>did you consider<br/>the context…", "L.L", "#ff2e2e", "16:02"],
+  [Q, "Can we talk<br/>more about<br/>this later?", "H.P", "#ff33ea", "16:03"],
+];
+const cloudsEl = document.getElementById("clouds");
+cloudsEl.innerHTML = clouds.map(([q, t, ini, col, tm]) =>
+  `<div class="cloud"><div class="q">${q}</div>${CLOUD}<div class="t">${t}</div><div class="face" style="background:${col}">${ini}</div><div class="tm">${tm}</div></div>`).join("");
+const thumb = document.querySelector("#bubbles .track i");
+cloudsEl.addEventListener("scroll", () => {
+  const max = cloudsEl.scrollWidth - cloudsEl.clientWidth, room = 429 - 135;
+  thumb.style.left = (max > 0 ? cloudsEl.scrollLeft / max * room : 0) + "px";
+});
+cloudsEl.addEventListener("wheel", e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { cloudsEl.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+
+const gestureEl = document.getElementById("gesture"), gmtip = document.getElementById("gmtip");
+function setMenu(open) { gestureEl.classList.toggle("collapsed", !open); updateMenuTip(); }
+function updateMenuTip() { gmtip.classList.toggle("show", gestureEl.classList.contains("collapsed") && typeof videoOn !== "undefined" && videoOn); }
+document.getElementById("gtab").onclick = () => setMenu(gestureEl.classList.contains("collapsed"));
+
+/* ---------- Scale frame to viewport ---------- */
+const frame = document.getElementById("frame");
+function fit() {
+  const s = Math.min(innerWidth / 2000, innerHeight / 1293);
+  frame.style.transform = `scale(${s}) translate(-1000px, -646.5px)`;
+}
+addEventListener("resize", fit); fit();
+
+/* ---------- Voice input ---------- */
+let voiceMode = "off";       // "off" | "mic"
+let demo = false;            // D: simulated voice + head motion
+let ctx, analyser, stream, timeBuf, freqBuf;
+const hint = document.getElementById("hint");
+const selfMic = document.querySelector("#selfname .micslot");
+const audioBtn = document.getElementById("btn-audio"), audioIc = document.getElementById("audio-ic");
+
+function setMicUI(on) {
+  selfMic.innerHTML = on ? MIC_ON : MIC_OFF;
+  audioIc.innerHTML = on ? AUDIO_ON : AUDIO_OFF;
+  audioBtn.classList.toggle("on", on);
+}
+setMicUI(false);
+
+async function startMic() {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    ctx = ctx || new AudioContext();
+    analyser = ctx.createAnalyser();
+    analyser.fftSize = 2048;
+    analyser.smoothingTimeConstant = 0.6;
+    ctx.createMediaStreamSource(stream).connect(analyser);
+    timeBuf = new Float32Array(analyser.fftSize);
+    freqBuf = new Float32Array(analyser.frequencyBinCount);
+    voiceMode = "mic"; setMicUI(true);
+  } catch (e) {
+    setStat("✕ 마이크를 사용할 수 없어요 — D 키로 데모를 켜보세요");
+  }
+}
+function stopMic() {
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  stream = null; voiceMode = "off"; setMicUI(demo);
+}
+audioBtn.onclick = () => (voiceMode === "mic" ? stopMic() : startMic());
+document.getElementById("g-unmute").onclick = () => voiceMode !== "mic" && startMic();
+
+function readMic() {
+  analyser.getFloatTimeDomainData(timeBuf);
+  let sum = 0;
+  for (let i = 0; i < timeBuf.length; i++) sum += timeBuf[i] * timeBuf[i];
+  const rms = Math.sqrt(sum / timeBuf.length);
+  const loud = Math.min(1, Math.max(0, (rms - 0.008) * 9));
+  analyser.getFloatFrequencyData(freqBuf);
+  const hz = ctx.sampleRate / analyser.fftSize;
+  let num = 0, den = 0;
+  for (let i = Math.floor(80 / hz); i < Math.floor(4000 / hz); i++) {
+    const m = Math.pow(10, freqBuf[i] / 20);
+    num += m * i * hz; den += m;
+  }
+  const centroid = den > 0 ? num / den : 500;
+  const tone = Math.min(1, Math.max(0, Math.log(centroid / 250) / Math.log(2800 / 250)));
+  return { loud, tone };
+}
+
+// Synthetic speech for the demo
+const dv = { env: 0, target: 0, next: 0, tone: 0.5, toneT: 0.5 };
+function readDemoVoice(t) {
+  if (t > dv.next) {
+    const pause = Math.random() < 0.18;
+    dv.target = pause ? 0 : 0.35 + Math.random() * 0.65;
+    dv.toneT = Math.min(1, Math.max(0, dv.toneT + (Math.random() - 0.5) * 0.5));
+    dv.next = t + (pause ? 350 + Math.random() * 600 : 110 + Math.random() * 180);
+  }
+  dv.env += (dv.target - dv.env) * 0.35;
+  dv.tone += (dv.toneT - dv.tone) * 0.08;
+  return { loud: dv.env * (0.85 + Math.random() * 0.15), tone: dv.tone };
+}
+
+/* ---------- Head tracking: webcam → MediaPipe face landmarks ---------- */
+// The camera frame is never drawn or sent anywhere — only landmark geometry is read locally.
+const head = { on: false, yaw: 0, pitch: 0, roll: 0, base: null };
+let landmarker, camStream, lastVideoTime = -1;
+const cam = document.getElementById("cam");
+const headStat = document.getElementById("headstat");
+function setStat(s) { headStat.textContent = s; }
+const clamp = v => Math.max(-1, Math.min(1, v));
+
+// One camera stream shared by head tracking (hidden) and video mode (shown).
+const camview = document.getElementById("camview");
+const TASKS = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+let vision, fileset, handLm;
+async function ensureCam() {
+  if (camStream) return;
+  camStream = await navigator.mediaDevices.getUserMedia({ video: { width: 1280, height: 720, facingMode: "user" } });
+  cam.srcObject = camStream; await cam.play();
+  camview.srcObject = camStream; camview.play().catch(() => {});
+}
+function releaseCam() {
+  if (camStream) camStream.getTracks().forEach(t => t.stop());
+  camStream = null; camview.srcObject = null;
+}
+async function loadVision() {
+  if (vision) return;
+  vision = await import(TASKS + "/vision_bundle.mjs");
+  fileset = await vision.FilesetResolver.forVisionTasks(TASKS + "/wasm");
+}
+async function withDelegate(make) { try { return await make("GPU"); } catch (_) { return await make("CPU"); } }
+async function loadFace() {
+  await loadVision();
+  if (!landmarker) landmarker = await withDelegate(delegate => vision.FaceLandmarker.createFromOptions(fileset, {
+    baseOptions: { modelAssetPath: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task", delegate },
+    runningMode: "VIDEO", numFaces: 1,
+  }));
+}
+async function loadHands() {
+  await loadVision();
+  if (!handLm) handLm = await withDelegate(delegate => vision.HandLandmarker.createFromOptions(fileset, {
+    baseOptions: { modelAssetPath: "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task", delegate },
+    runningMode: "VIDEO", numHands: 2,
+  }));
+}
+
+async function startHead() {
+  try {
+    await ensureCam();
+    setStat("카메라 켜짐 · 모델 불러오는 중…");
+    await loadFace();
+    head.on = true; head.base = null;
+    hint.style.opacity = 0;
+    setStat("● 머리 추적 켜짐 · 얼굴 찾는 중…");
+  } catch (e) {
+    console.error(e);
+    setStat("✕ " + (e.name === "NotAllowedError" ? "카메라 권한이 거부됐어요" : "시작 실패: " + (e.message || e)));
+    stopHead(true);
+  }
+}
+function stopHead(keepStat) {
+  head.on = false;
+  if (!keepStat) setStat("");
+  if (!videoOn) releaseCam();
+  head.yaw = head.pitch = head.roll = 0;
+}
+const toggleHead = () => (head.on ? stopHead() : startHead());
+document.getElementById("avatar").addEventListener("click", toggleHead);
+
+// Runs both models once per new camera frame.
+let faceL = null, faceT = -1e9;
+function processCam(t) {
+  if (!camStream || cam.readyState < 2 || cam.currentTime === lastVideoTime) return;
+  lastVideoTime = cam.currentTime;
+  const ts = performance.now();
+  if (landmarker && (head.on || videoOn)) {
+    const r = landmarker.detectForVideo(cam, ts);
+    const L = r.faceLandmarks && r.faceLandmarks[0];
+    if (L) { faceL = L; faceT = t; }
+    if (head.on) updateHead(L);
+  }
+  if (videoOn && handLm) analyzeHands(handLm.detectForVideo(cam, ts), t);
+}
+
+function updateHead(L) {
+  if (!L) { setStat("● 머리 추적 켜짐 · 얼굴이 안 보여요"); return; }
+  const nose = L[1], le = L[33], re = L[263], fore = L[10], chin = L[152];
+  const eyeMidX = (le.x + re.x) / 2, eyeW = Math.abs(re.x - le.x) || 1e-3;
+  const faceH = Math.abs(chin.y - fore.y) || 1e-3;
+  const raw = {
+    yaw: -(nose.x - eyeMidX) / eyeW,          // mirrored, like a mirror
+    pitch: (nose.y - fore.y) / faceH,
+    roll: Math.atan2(re.y - le.y, re.x - le.x),
+  };
+  if (!head.base) head.base = { ...raw };     // first frame = neutral pose
+  head.base.pitch += (raw.pitch - head.base.pitch) * 0.003;
+  head.base.yaw += (raw.yaw - head.base.yaw) * 0.003;
+  const k = 0.5;
+  head.yaw += (clamp((raw.yaw - head.base.yaw) * 5) - head.yaw) * k;
+  head.pitch += (clamp((raw.pitch - head.base.pitch) * 14) - head.pitch) * k;
+  head.roll += ((raw.roll - head.base.roll) - head.roll) * k;
+  setStat(`● 머리 추적 중  좌우 ${head.yaw.toFixed(2)}  위아래 ${head.pitch.toFixed(2)}`);
+}
+
+// Demo head: slow sway with occasional nods
+function demoHead(t) {
+  const s = t / 1000;
+  const nod = Math.max(0, Math.sin(s * 1.3)) ** 6 * Math.sin(s * 9);
+  return { yaw: Math.sin(s * 0.55) * 0.8 + Math.sin(s * 1.7) * 0.15, pitch: Math.sin(s * 0.4 + 1) * 0.35 + nod * 0.5, roll: Math.sin(s * 0.7) * 0.15 };
+}
+
+/* ---------- Video mode + Bubble Chat gesture ---------- */
+let videoOn = false;
+const stageEl = document.getElementById("stage"), camerr = document.getElementById("camerr");
+const videoBtn = document.getElementById("btn-video"), videoIc = document.getElementById("video-ic");
+const VIDEO_OFF = `<svg width="38" height="32" viewBox="0 0 38 32" fill="none" stroke="#ddd" stroke-width="2"><rect x="2" y="8" width="24" height="18" rx="2"/><path d="M26 14l9-5v16l-9-5"/><path d="M4 30 32 2" stroke="#ff3b5c" stroke-width="2.4"/></svg>`;
+const VIDEO_ON  = `<svg width="38" height="32" viewBox="0 0 38 32"><rect x="2" y="8" width="24" height="18" rx="2" fill="#fff"/><path d="M26 14l9-5v16l-9-5z" fill="#fff"/></svg>`;
+function setVideoUI(on) { videoIc.innerHTML = on ? VIDEO_ON : VIDEO_OFF; videoBtn.classList.toggle("on", on); }
+setVideoUI(false);
+
+const HANDS = (stroke, w, sw = 4) => {
+  const hand = `<path d="M44 8C30 6 18 16 18 30c0 8 4 12 2 20-4 10-6 22 2 34 8 10 28 12 40 2 6-4 4-12-4-12-8 0-14 2-20-4s-4-16 0-22 12-10 14-20-0-18-8-20z"/><path d="M20 50c6 0 10 4 12 8M22 66c6 0 10 2 12 6"/>`;
+  return `<svg width="${w}" height="${w * 110 / 170}" viewBox="0 0 170 110" fill="none" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round" stroke-linecap="round"><g transform="translate(4 4)">${hand}</g><g transform="translate(166 4) scale(-1 1)">${hand}</g></svg>`;
+};
+const CHAT = (fill, dot, w) => `<svg width="${w}" height="${w * 40 / 44}" viewBox="0 0 44 40"><path fill="${fill}" d="M12 30C5 30 2 24 5 19 2 13 8 6 14 9c2-6 11-7 15-2 5-3 12 2 10 8 4 4 2 12-4 13-1 5-8 7-12 3-4 4-10 3-11-1z"/><circle cx="7" cy="35" r="3" fill="${fill}"/><circle cx="15" cy="19" r="2.4" fill="${dot}"/><circle cx="22" cy="19" r="2.4" fill="${dot}"/><circle cx="29" cy="19" r="2.4" fill="${dot}"/></svg>`;
+const CHAT_X = `<svg width="40" height="36" viewBox="0 0 44 40"><path fill="#8d969d" d="M12 30C5 30 2 24 5 19 2 13 8 6 14 9c2-6 11-7 15-2 5-3 12 2 10 8 4 4 2 12-4 13-1 5-8 7-12 3-4 4-10 3-11-1z"/><circle cx="7" cy="35" r="3" fill="#8d969d"/><path d="M5 37 39 4" stroke="#ff3434" stroke-width="3" stroke-linecap="round"/></svg>`;
+
+async function startVideo() {
+  videoOn = true;
+  stageEl.classList.add("video"); setVideoUI(true); updateMenuTip();
+  setStat("비디오 켜는 중…");
+  try {
+    await ensureCam();
+    stageEl.classList.remove("noCam");
+    setStat("손 인식 모델 불러오는 중…");
+    await loadFace(); await loadHands();
+    setStat("● 두 손을 둥글게 모아 얼굴 가까이에 2초");
+  } catch (e) {
+    console.error(e);
+    stageEl.classList.add("noCam");
+    camerr.innerHTML = `카메라를 쓸 수 없어요 (${e.name === "NotAllowedError" ? "권한 거부" : e.name || "오류"})<br/>키보드로 흉내내기: <kbd>B</kbd> 누르고 있기 = 두 손 모으기 · <kbd>U</kbd> 누르고 있기 = 주먹 쥐고 입 근처(Unmute) · <kbd>O</kbd> 누르고 있기 = 두 손바닥 들기(메뉴 열기) · <kbd>→</kbd> = 오른쪽 스와이프(보내기) · <kbd>Esc</kbd> = 손 내리기(취소)`;
+    setStat("");
+  }
+}
+function stopVideo() {
+  videoOn = false;
+  stageEl.classList.remove("video", "noCam"); setVideoUI(false); updateMenuTip();
+  resetGesture();
+  if (!head.on) releaseCam();
+  setStat("");
+}
+videoBtn.onclick = () => (videoOn ? stopVideo() : startVideo());
+
+// --- Hand analysis (MediaPipe hand landmarks, image coords 0..1, un-mirrored) ---
+const hands = { palms: false, fist: false, cupped: false, swipe: false, lastSeen: -1e9, tracks: [], n: 0, best: 0, count: 0 };
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+function handCenter(L) { let x = 0, y = 0; [0, 5, 9, 13, 17].forEach(i => { x += L[i].x; y += L[i].y; }); return { x: x / 5, y: y / 5 }; }
+function isOpen(L) { return [[8, 6], [12, 10], [16, 14], [20, 18]].filter(([tip, pip]) => dist(L[tip], L[0]) > dist(L[pip], L[0]) * 1.12).length >= 3; }
+function analyzeHands(res, t) {
+  const hs = res.landmarks || [];
+  if (hs.length) hands.lastSeen = t;
+  hands.count = hs.length;
+  const ar = (cam.videoWidth || 16) / (cam.videoHeight || 9);
+  const cs = hs.map(handCenter);
+  const face = t - faceT < 1000 ? faceL : null;
+
+  // Cupped: both hands close together around the mouth, one on each side of the nose
+  let cup = false;
+  if (hs.length === 2) {
+    const gap = Math.hypot((cs[0].x - cs[1].x) * ar, cs[0].y - cs[1].y);
+    if (face) {
+      const fw = Math.abs(face[454].x - face[234].x) * ar || 0.3, m = face[13], nose = face[1];
+      const near = cs.every(c => Math.hypot((c.x - m.x) * ar, c.y - m.y) < fw * 1.5);
+      const sides = (cs[0].x - nose.x) * (cs[1].x - nose.x) < 0;
+      cup = near && sides && gap < fw * 2.2;
+    } else {
+      cup = gap < 0.55 && cs.every(c => c.y > 0.2 && c.y < 0.95);
+    }
+  }
+  hands.cupped = cup;
+
+  // Mic grip: one closed fist held near the mouth (not the two-hand cup)
+  let fist = false;
+  if (!cup) hs.forEach((L, j) => {
+    const curled = [[8, 6], [12, 10], [16, 14], [20, 18]].filter(([tip, pip]) => dist(L[tip], L[0]) < dist(L[pip], L[0]) * 1.05).length >= 3;
+    if (!curled) return;
+    const c = cs[j];
+    if (face) {
+      const fw = Math.abs(face[454].x - face[234].x) * ar || 0.3, m = face[13];
+      if (Math.hypot((c.x - m.x) * ar, c.y - m.y) < fw * 1.3) fist = true;
+    } else if (c.y > 0.35 && c.y < 0.95 && Math.abs(c.x - 0.5) < 0.3) fist = true;
+  });
+  hands.fist = fist;
+
+  // Both palms raised: two open, upright hands spread apart (fingers above the wrist) → opens the gesture menu
+  let palms = false;
+  if (hs.length === 2 && !cup) {
+    const upright = L => isOpen(L) && L[12].y < L[0].y - 0.05;
+    palms = hs.every(upright) && Math.abs(cs[0].x - cs[1].x) * ar > 0.25 && cs.every(c => c.y > 0.1 && c.y < 0.9);
+  }
+  hands.palms = palms;
+
+  // Swipe right (on the mirrored screen): follow each hand across frames (nearest match), so a hand that
+  // blurs out for a frame or two, or the other hand appearing, doesn't break or fake the motion.
+  const pts = cs.map(c => ({ x: 1 - c.x, y: c.y }));
+  const used = new Set();
+  for (const tr of hands.tracks) {
+    let best = -1, bd = 0.2;
+    pts.forEach((p, j) => { const dd = Math.hypot(p.x - tr.x, p.y - tr.y); if (!used.has(j) && dd < bd) { bd = dd; best = j; } });
+    if (best >= 0) { used.add(best); tr.x = pts[best].x; tr.y = pts[best].y; tr.seen = t; tr.hist.push({ t, x: tr.x, y: tr.y }); }
+  }
+  pts.forEach((p, j) => { if (!used.has(j)) hands.tracks.push({ x: p.x, y: p.y, seen: t, hist: [{ t, x: p.x, y: p.y }] }); });
+  hands.tracks = hands.tracks.filter(tr => t - tr.seen < 300);
+  hands.best = 0;
+  for (const tr of hands.tracks) {
+    while (tr.hist.length && t - tr.hist[0].t > 900) tr.hist.shift();
+    if (tr.hist.length < 3) continue;
+    const last = tr.hist[tr.hist.length - 1], lo = tr.hist.reduce((m, h) => (h.x < m.x ? h : m));
+    const dx = last.x - lo.x;
+    hands.best = Math.max(hands.best, dx);
+    if (dx > 0.13 && Math.abs(last.y - lo.y) < 0.2) { hands.swipe = true; tr.hist = []; }
+  }
+}
+
+// Camera image coords → stage px (video is object-fit: cover and mirrored)
+function toStage(x, y) {
+  const W = cam.videoWidth || 1280, H = cam.videoHeight || 720;
+  const s = Math.max(1503 / W, 881 / H), dw = W * s, dh = H * s;
+  return { x: (1503 - dw) / 2 + (1 - x) * dw, y: (881 - dh) / 2 + y * dh };
+}
+
+// --- Gesture state machine ---
+// idle → detect (2s hold) → gesture → hold (2s ring) → bubble → sent | canceled
+const G = { palmHold: 0, mode: "bubble", state: "idle", since: 0, p: 0, lastCup: -1e9, sim: false, waitRelease: false, text: "", full: false, demo: false, demoT0: 0, shown: -1 };
+const sim = { palms: false, fist: false, cup: false, swipe: false, cancel: false };
+const gtip = document.getElementById("gtip"), gpill = document.getElementById("gpill"), gicon = document.getElementById("gicon");
+const gcardBubble = document.getElementById("g-bubble"), gcardUnmute = document.getElementById("g-unmute");
+const HOLD_C = 2 * Math.PI * 68;
+
+function setG(s, t) { G.state = s; G.since = t; G.p = 0; renderGUI(); }
+// Every state uses the designer's exported buttons (assets/*.png).
+// Scale measured from the design screenshots: pill = 46px tall on the 1728 frame → 53px here; exports are 138px tall → ×0.384.
+const S = 0.384, RING = { cx: 329.5, cy: 115, r: 99, w: 10 };   // grey ring in confirm.png: centre (329.5,115), radius 99, 10px stroke (pixel-measured)
+// Orange that rises inside the pill; "screen" blend keeps the white text white
+const FILL = (w, h) => `<div class="pfill" style="left:0;bottom:0;width:${w * S}px;height:${h * S}px;border-radius:${h * S / 2}px"></div>`;
+function renderGUI() {
+  const s = G.state;
+  const busy = ["detect", "gesture", "hold", "bubble"].includes(s);
+  gcardBubble.classList.toggle("active", busy && G.mode === "bubble");
+  gcardUnmute.classList.toggle("active", busy && G.mode === "unmute");
+  gpill.classList.remove("show");
+  const show = (w, h, html) => { gicon.innerHTML = `<div class="stack" style="width:${w * S}px;height:${h * S}px">${html}</div>`; gicon.classList.add("show"); };
+  const img = (src, w, h) => `<img src="assets/${src}" style="width:${w * S}px;height:${h * S}px">`;
+  gtip.classList.toggle("show", s === "bubble");
+  if (s === "idle" || s === "bubble") { gicon.classList.remove("show"); return; }
+  if (G.mode === "unmute") return renderUnmute(s, show, img);
+  if (s === "detect") show(660, 138, img("detect_0.png", 660, 138) + FILL(660, 138));
+  if (s === "gesture") show(834, 519, img("gesture.png", 834, 519));
+  if (s === "hold") show(660, 395, img("confirm.png", 660, 395) + FILL(660, 138) +
+    `<div class="ringfill" style="left:${(RING.cx - RING.r - RING.w / 2) * S}px;top:${(RING.cy - RING.r - RING.w / 2) * S}px;width:${(2 * RING.r + RING.w) * S}px;height:${(2 * RING.r + RING.w) * S}px;--in:${(RING.r - RING.w / 2) * S}px;--out:${(RING.r + RING.w / 2) * S}px"></div>`);
+  if (s === "sent") show(846, 138, img("sent.png", 846, 138));
+  if (s === "canceled") show(1122, 138, img("canceled.png", 1122, 138));
+}
+// Unmute flow: no exported buttons yet, so these are built in CSS to match the screenshots
+// (pill 53px tall, lips + fist icon above). Swap for PNG exports like the bubble ones when available.
+const MIC_W = `<svg width="22" height="26" viewBox="0 0 18 22" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><rect x="5" y="1.5" width="8" height="12" rx="4" fill="#fff"/><path d="M2 10a7 7 0 0 0 14 0M9 17v3.5"/></svg>`;
+const MIC_X = `<svg width="22" height="26" viewBox="0 0 18 22" fill="none" stroke="#a3abb1" stroke-width="2.2" stroke-linecap="round"><rect x="5" y="1.5" width="8" height="12" rx="4" fill="#a3abb1"/><path d="M2 10a7 7 0 0 0 14 0M9 17v3.5"/><path d="M1 21 17 1" stroke="#ff3434"/></svg>`;
+const UNMUTE_IC = `<svg width="104" height="142" viewBox="0 0 110 150" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" style="filter:drop-shadow(0 1px 4px rgba(0,0,0,.25))"><path d="M8 30C20 14 40 10 55 20 70 10 90 14 102 30 88 47 22 47 8 30Z"/><path d="M12 30c28 6 58 6 86 0"/><path d="M16 72h66a14 14 0 0 1 14 14v34a20 20 0 0 1-20 20H30a14 14 0 0 1-14-14z"/><path d="M16 88h22M16 104h22M16 120h22"/><path d="M40 80c22 0 32 8 32 20 0 9-9 13-20 11"/></svg>`;
+function renderUnmute(s, show, img) {
+  // Designer's Unmute exports. Ring in u_confirm.png: centre (329.5,144.5), r 99, 10px — measured from pixels.
+  const R = { cx: 329.5, cy: 144.5, r: 99, w: 10 };
+  const ring = (cls, extra = "") => `<div class="${cls}" style="left:${(R.cx - R.r - R.w / 2) * S}px;top:${(R.cy - R.r - R.w / 2) * S}px;width:${(2 * R.r + R.w) * S}px;height:${(2 * R.r + R.w) * S}px;${extra}"></div>`;
+  if (s === "detect") show(660, 138, img("detect_0.png", 660, 138) + FILL(660, 138));
+  if (s === "gesture") show(660, 567, img("u_gesture.png", 660, 567));
+  if (s === "hold") {
+    const inR = (R.r - R.w / 2 - 1) * S, outR = (R.r + R.w / 2 + 1) * S;
+    // top: mic icon from the export, with its static arc cut out; bottom: the same dark pill as the bubble hold
+    const top = `<img src="assets/u_confirm.png" style="width:${660 * S}px;height:${424 * S}px;clip-path:inset(0 0 ${138 * S}px 0);` +
+      `-webkit-mask:radial-gradient(circle at ${R.cx * S}px ${R.cy * S}px,#000 ${inR}px,transparent ${inR}px,transparent ${outR}px,#000 ${outR}px);` +
+      `mask:radial-gradient(circle at ${R.cx * S}px ${R.cy * S}px,#000 ${inR}px,transparent ${inR}px,transparent ${outR}px,#000 ${outR}px)">`;
+    const pill = `<img src="assets/confirm.png" style="width:${660 * S}px;height:${395 * S}px;clip-path:inset(${257 * S}px 0 0 0)">`;
+    show(660, 424, top + pill + FILL(660, 138) +
+      ring("ringbase", `border-width:${R.w * S}px;border-color:rgba(255,255,255,.55)`) +
+      ring("ringfill", `--in:${(R.r - R.w / 2) * S}px;--out:${(R.r + R.w / 2) * S}px`));
+  }
+  if (s === "audioOn") show(660, 138, img("u_on.png", 660, 138));
+  if (s === "canceled") show(792, 138, img("u_canceled.png", 792, 138));
+}
+function updateGUIProgress() {
+  gicon.style.setProperty("--p", G.p.toFixed(3));
+}
+
+function gestureTick(t, dt) {
+  if (!videoOn) return;
+  const cup = sim.cup || hands.cupped, fist = sim.fist || hands.fist;
+  const on = G.state === "idle" ? cup || fist : G.mode === "unmute" ? fist : cup;
+  if (on) G.lastCup = t;
+  const lost = t - G.lastCup;
+  // raise both palms for 0.8s while nothing else is going on → open the menu
+  if (G.state === "idle" && (sim.palms || hands.palms)) {
+    G.palmHold += dt;
+    if (G.palmHold > 800 && gestureEl.classList.contains("collapsed")) setMenu(true);
+  } else G.palmHold = 0;
+  switch (G.state) {
+    case "idle":
+      if (G.waitRelease) { if (lost > 400) G.waitRelease = false; break; }
+      if (cup) { G.mode = "bubble"; G.sim = sim.cup; setG("detect", t); }
+      else if (fist) { G.mode = "unmute"; G.sim = sim.fist; setG("detect", t); }
+      break;
+    case "detect":
+      if (on) G.p = Math.min(1, G.p + dt / 2000);
+      else if (lost > 350) { setG("idle", t); break; }
+      if (G.p >= 1) setG("gesture", t);
+      break;
+    case "gesture":
+      if (lost > 600) { cancel(t); break; }
+      if (t - G.since > 900) setG("hold", t);
+      break;
+    case "hold":
+      if (on) G.p = Math.min(1, G.p + dt / 2000);
+      else if (lost > 450) { cancel(t); break; }
+      if (G.p >= 1) G.mode === "unmute" ? audioOn(t) : openBubble(t);
+      break;
+    case "bubble":
+      if (sim.swipe || (!G.sim && hands.swipe)) { send(t); break; }
+      if (!G.sim) setStat(`● 버블 입력 중 · 손 ${hands.count}개 · 오른쪽 스와이프 ${Math.min(100, Math.round(hands.best / 0.13 * 100))}%`);
+      if (!G.sim && (t - hands.lastSeen > 1500 || (!cup && lost > 4000))) { cancel(t); break; }
+      break;
+    case "sent": case "canceled": case "audioOn":
+      if (t - G.since > 2200) { setG("idle", t); G.waitRelease = true; }
+      break;
+  }
+  if (sim.cancel && ["detect", "gesture", "hold", "bubble"].includes(G.state)) cancel(t);
+  sim.swipe = sim.cancel = false; hands.swipe = false;
+  updateGUIProgress();
+}
+function audioOn(t) {
+  if (voiceMode !== "mic") startMic();
+  setG("audioOn", t);
+}
+
+// --- Bubble ---
+const bubbleEl = document.getElementById("bubble"), bclip = document.getElementById("bclip");
+const blinePath = document.querySelector("#bline path"), btext = document.getElementById("btext"), bcount = document.getElementById("bcount");
+const B = { mode: "hidden", t0: 0, x: 742, y: 410, pulse: 0, text: "" };
+const BW = 760, BH = 600, MAX_WORDS = 25;
+const DEMO_LINE = "Um I totally agree...umm.. I.. ah really love that idea...".split(" ");
+const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function setBubbleText(s) {
+  let words = s.split(/\s+/).filter(Boolean);
+  if (words.length >= MAX_WORDS) { words = words.slice(0, MAX_WORDS); if (!G.full) { G.full = true; stopSpeech(); } }
+  G.text = words.join(" ");
+  btext.classList.toggle("empty", !words.length);
+  btext.innerHTML = words.length ? esc(G.text) + (G.full ? "" : `<span class="caret"></span>`) : "Listening…";
+  bcount.textContent = `${words.length} / ${MAX_WORDS}`;
+}
+function openBubble(t) {
+  setG("bubble", t);
+  G.full = false; hands.tracks = [];
+  const face = t - faceT < 1000 ? faceL : null;
+  const c = face ? toStage(face[1].x, face[1].y) : { x: 742, y: 410 };
+  B.x = Math.max(BW / 2, Math.min(1485 - BW / 2, c.x));
+  B.y = Math.max(BH / 2, Math.min(881 - BH / 2 + 40, c.y));
+  B.mode = "in"; B.t0 = t;
+  setBubbleText("");
+  if (G.sim || !startSpeech()) { G.demo = true; G.demoT0 = t; G.shown = -1; }
+}
+function send(t) {
+  stopSpeech();
+  if (!G.text) { cancel(t); return; }
+  B.text = G.text; B.mode = "fly"; B.t0 = t;
+  setG("sent", t);
+}
+function cancel(t) {
+  stopSpeech();
+  if (B.mode !== "hidden") { B.mode = "out"; B.t0 = t; }
+  setG("canceled", t);
+}
+function resetGesture() {
+  stopSpeech();
+  B.mode = "hidden"; bubbleEl.style.opacity = 0;
+  G.state = "idle"; G.p = 0; renderGUI();
+}
+
+// Bubble outline traced from the designer's shape (reference ~1320×1150 px), fitted into the BW×BH box. Static — no wobble.
+const BUBBLE_SRC = [
+  ["M", 95, 230],
+  ["C", 150, 180, 230, 125, 315, 130], ["C", 400, 136, 450, 115, 550, 60], ["C", 640, 35, 720, 15, 810, 55],
+  ["C", 880, 90, 910, 130, 940, 160], ["C", 1000, 220, 1130, 215, 1190, 280], ["C", 1240, 340, 1300, 400, 1280, 560],
+  ["C", 1250, 760, 1230, 830, 1190, 865], ["C", 1140, 910, 1040, 945, 985, 962], ["C", 900, 990, 870, 1050, 830, 1072],
+  ["C", 760, 1105, 620, 1140, 450, 1075], ["C", 390, 1050, 375, 1025, 345, 982],
+  ["C", 345, 1060, 285, 1118, 212, 1118], ["C", 140, 1118, 80, 1060, 80, 985], ["C", 80, 930, 110, 890, 150, 868],
+  ["C", 80, 820, 25, 750, 32, 640], ["C", 40, 540, 45, 470, 45, 375], ["C", 45, 320, 60, 280, 95, 230],
+];
+const BUBBLE_D = (() => {
+  const k = Math.min((BW - 40) / 1260, (BH - 40) / 1090);
+  const ox = (BW - 1260 * k) / 2 - 30 * k, oy = (BH - 1090 * k) / 2 - 30 * k;
+  return BUBBLE_SRC.map(([c, ...n]) => c + n.map((v, i) => (i % 2 ? oy + v * k : ox + v * k).toFixed(1)).join(" ")).join(" ") + " Z";
+})();
+const easeOutBack = e => 1 + 2.2 * Math.pow(e - 1, 3) + 1.2 * Math.pow(e - 1, 2);
+const easeInOut = e => (e < 0.5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2);
+const lerp = (a, b, k) => a + (b - a) * k;
+
+function bubbleTick(t) {
+  if (B.mode === "hidden") return;
+  if (G.demo && G.state === "bubble") {
+    const n = Math.min(DEMO_LINE.length, Math.floor((t - G.demoT0) / 300));
+    if (n !== G.shown) { G.shown = n; setBubbleText(DEMO_LINE.slice(0, n).join(" ")); B.pulse = 1; }
+  }
+  // drift gently with the face while live
+  const face = t - faceT < 500 ? faceL : null;
+  if ((B.mode === "in" || B.mode === "live") && face) {
+    const c = toStage(face[1].x, face[1].y);
+    B.x += (Math.max(BW / 2, Math.min(1485 - BW / 2, c.x)) - B.x) * 0.03;
+    B.y += (Math.max(BH / 2, Math.min(881 - BH / 2 + 40, c.y)) - B.y) * 0.03;
+  }
+  let fx = B.x + 12, fy = B.y + 242, s = 1, o = 1;
+  const k = t - B.t0;
+  if (B.mode === "in") { const e = Math.min(1, k / 450); s = 0.6 + 0.4 * easeOutBack(e); o = e; if (e >= 1) B.mode = "live"; }
+  else if (B.mode === "fly") {
+    const e = Math.min(1, k / 750), q = easeInOut(e);
+    fx = lerp(fx, 1600, q); fy = lerp(fy, 376, q); s = lerp(1, 0.15, q); o = 1 - 0.5 * q;
+    if (e >= 1) { B.mode = "hidden"; addMyCloud(B.text); }
+  } else if (B.mode === "out") { const e = Math.min(1, k / 400); s = 1 - 0.15 * e; o = 1 - e; if (e >= 1) B.mode = "hidden"; }
+  if (B.mode === "hidden") o = 0;
+  bubbleEl.style.opacity = o;
+  bubbleEl.style.transform = `translate(${fx - BW / 2}px, ${fy - BH / 2}px) scale(${s})`;
+  B.pulse *= 0.94;
+  const d = BUBBLE_D;
+  bclip.style.clipPath = `path('${d}')`;      // clip on a wrapper: Chrome ignores clip-path on the backdrop-filter element itself
+  blinePath.setAttribute("d", d);
+}
+
+function addMyCloud(text) {
+  const words = text.split(" "), short = words.slice(0, 7).join(" ") + (words.length > 7 ? "…" : "");
+  const now = new Date(), tm = `${now.getHours()}:${String(now.getMinutes()).padStart(2, "0")}`;
+  const el = document.createElement("div");
+  el.className = "cloud mine"; el.title = text;
+  el.innerHTML = `<div class="q">Bubble from Me User</div>${CLOUD}<div class="t">${esc(short)}</div><div class="face" style="background:var(--orange)">M.U</div><div class="tm">${tm}</div>`;
+  cloudsEl.prepend(el);
+  cloudsEl.scrollLeft = 0; cloudsEl.dispatchEvent(new Event("scroll"));
+}
+
+// --- Speech → text (browser speech recognition; Chrome sends audio to Google to transcribe) ---
+let SPEECH_LANG = "en-US", rec = null, recBase = "", recLive = "";
+function startSpeech() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return false;
+  recBase = recLive = "";
+  const r = new SR(); rec = r;
+  r.lang = SPEECH_LANG; r.continuous = true; r.interimResults = true;
+  r.onresult = e => {
+    let s = "";
+    for (let i = 0; i < e.results.length; i++) s += e.results[i][0].transcript;
+    recLive = s;
+    if (rec === r) { setBubbleText(recBase + " " + recLive); B.pulse = 1; }
+  };
+  r.onerror = e => {
+    if (rec === r && /not-allowed|service-not-allowed|network/.test(e.error)) {
+      rec = null; setStat("✕ 음성 인식을 쓸 수 없어요 (" + e.error + ") — 데모 문장으로 대신해요");
+      G.demo = true; G.demoT0 = performance.now(); G.shown = -1;
+    }
+  };
+  r.onend = () => {
+    if (rec === r && G.state === "bubble" && !G.full) { recBase = (recBase + " " + recLive).trim(); recLive = ""; try { r.start(); } catch (_) {} }
+  };
+  try { r.start(); } catch (_) { rec = null; return false; }
+  return true;
+}
+function stopSpeech() {
+  const r = rec; rec = null; G.demo = false;
+  if (r) try { r.abort(); } catch (_) {}
+}
+
+addEventListener("keydown", e => {
+  const k = e.key.toLowerCase();
+  if (k === "h") toggleHead();
+  if (k === "m") audioBtn.click();
+  if (k === "d") { demo = !demo; setMicUI(demo || voiceMode === "mic"); hint.style.opacity = demo ? 0 : 1; }
+  if (k === "v" && !e.repeat) videoBtn.click();
+  if (k === "b") sim.cup = true;
+  if (k === "u") sim.fist = true;
+  if (k === "o") sim.palms = true;
+  if (k === "arrowright") { sim.swipe = true; e.preventDefault(); }
+  if (k === "escape") sim.cancel = true;
+  if (k === "l") { SPEECH_LANG = SPEECH_LANG === "en-US" ? "ko-KR" : "en-US"; setStat("음성 인식 언어: " + (SPEECH_LANG === "en-US" ? "English" : "한국어")); }
+});
+addEventListener("keyup", e => { const k = e.key.toLowerCase(); if (k === "b") sim.cup = false; if (k === "u") sim.fist = false; if (k === "o") sim.palms = false; });
+
+/* ---------- Presence visual ---------- */
+const STAGE_W = 1485, STAGE_H = 881;          // visible stage (left of the gesture bar)
+const REST_X = STAGE_W / 2, REST_Y = STAGE_H / 2, R = 165;
+const RANGE_X = 330, RANGE_Y = 200;            // how far head motion can carry the profile
+
+const canvas = document.getElementById("fx");
+const g = canvas.getContext("2d");
+const DPR = 2;
+canvas.width = 1503 * DPR; canvas.height = 881 * DPR;
+g.scale(DPR, DPR);
+
+const avatar = document.getElementById("avatar");
+// Afterimage chain: each soft circle follows the one before it, so movement leaves a smeared gradient trail.
+// Alternates the two Figma gradients (opacity 0.6 / 0.4).
+const TRAIL_N = 6;
+const trailsEl = document.getElementById("trails");
+const trail = Array.from({ length: TRAIL_N }, (_, i) => {
+  const el = document.createElement("div");
+  el.className = "trail " + (i % 2 ? "g2" : "g1");
+  trailsEl.prepend(el);                       // later (older) ones sit underneath
+  return { el, x: 0, y: 0, base: i % 2 ? 0.4 : 0.6 };
+});
+
+let level = 0, tone = 0.5, presence = 0;
+const pos = { x: REST_X, y: REST_Y, vx: 0, vy: 0 };   // profile (spring)
+trail.forEach(p => { p.x = REST_X; p.y = REST_Y; });
+// Initials wrapped on a sphere: each glyph gets a longitude from its position in the word
+const INITIALS = "M.U", SPHERE_R = 180;
+const sphereEl = document.getElementById("sphere");
+const glyphs = [...INITIALS].map(ch => {
+  const el = document.createElement("span");
+  el.className = "glyph"; el.textContent = ch;
+  sphereEl.appendChild(el);
+  return { el, lon: 0 };
+});
+function layoutGlyphs() {
+  const widths = glyphs.map(gl => gl.el.offsetWidth), total = widths.reduce((a, b) => a + b, 0);
+  let x = -total / 2;
+  glyphs.forEach((gl, i) => {
+    const w = widths[i], h = gl.el.offsetHeight;
+    gl.el.style.left = -w / 2 + "px"; gl.el.style.top = -h / 2 + 4 + "px";
+    gl.lon = (x + w / 2) / SPHERE_R;          // arc length → angle on the sphere
+    x += w;
+  });
+}
+layoutGlyphs();
+document.fonts && document.fonts.ready.then(layoutGlyphs);
+let sYaw = 0, sPitch = 0;                     // smoothed sphere rotation (radians)
+
+const ripples = [], RIPPLE_MAX = 300;
+let lastRipple = 0;
+let roll = 0;
+
+// Rings: angular-gradient stroke (white · white · transparent ×4) at 49% opacity
+function ringGradient(cx, cy, rot) {
+  const cg = g.createConicGradient(rot, cx, cy);
+  for (let i = 0; i < 4; i++) {
+    const o = i / 4;
+    cg.addColorStop(o, "rgba(255,255,255,1)");
+    cg.addColorStop(o + 0.1, "rgba(255,255,255,1)");
+    cg.addColorStop(o + 0.2, "rgba(153,153,153,0)");
+  }
+  cg.addColorStop(1, "rgba(255,255,255,1)");
+  return cg;
+}
+function ring(cx, cy, r, amp, phase, t, alpha, rot) {
+  g.beginPath();
+  for (let a = 0; a <= Math.PI * 2 + 0.01; a += Math.PI / 120) {
+    const wob = amp * (Math.sin(3 * a + t * 0.007 + phase) * 0.55 + Math.sin(5 * a - t * 0.011 + phase * 2) * 0.3 + Math.sin(2 * a + t * 0.004) * 0.15);
+    const x = cx + Math.cos(a) * (r + wob), y = cy + Math.sin(a) * (r + wob);
+    a === 0 ? g.moveTo(x, y) : g.lineTo(x, y);
+  }
+  g.closePath();
+  g.globalAlpha = alpha;
+  g.strokeStyle = ringGradient(cx, cy, rot);
+  g.lineWidth = 2.2;
+  g.stroke();
+  g.globalAlpha = 1;
+}
+
+function place(el, x, y, w, extra = "") { el.style.transform = `translate(${x - w / 2}px, ${y - w / 2}px) ${extra}`; }
+
+let lastT = 0;
+function loop(t) {
+  const dt = Math.min(100, t - (lastT || t)); lastT = t;
+  processCam(t);
+  gestureTick(t, dt);
+  bubbleTick(t);
+  // voice
+  let f = { loud: 0, tone };
+  if (voiceMode === "mic") f = readMic();
+  else if (demo) f = readDemoVoice(t);
+  level += (f.loud - level) * (f.loud > level ? 0.45 : 0.08);
+  if (f.loud > 0.05) tone += (f.tone - tone) * 0.12;
+  presence += ((level > 0.04 ? 1 : 0) - presence) * (level > 0.04 ? 0.15 : 0.025);
+
+  // head → profile position
+  let hd = { yaw: 0, pitch: 0, roll: 0 };
+  if (head.on) hd = head; else if (demo) hd = demoHead(t);
+  const tx = REST_X + hd.yaw * RANGE_X, ty = REST_Y + hd.pitch * RANGE_Y;
+  pos.vx = (pos.vx + (tx - pos.x) * 0.08) * 0.8;
+  pos.vy = (pos.vy + (ty - pos.y) * 0.08) * 0.8;
+  pos.x += pos.vx; pos.y += pos.vy;
+  roll += (hd.roll - roll) * 0.15;
+
+  // afterimages: soft orange circles that trail behind the movement
+  let lead = pos;
+  trail.forEach((p, i) => {
+    const k = 0.11 - i * 0.008;
+    p.x += (lead.x - p.x) * k; p.y += (lead.y - p.y) * k;
+    const d = Math.hypot(pos.x - p.x, pos.y - p.y);
+    p.el.style.opacity = p.base * Math.min(1, d / (30 + i * 12));
+    place(p.el, p.x, p.y, 330);               // same size as the profile circle
+    lead = p;
+  });
+
+  // profile breathes with the voice
+  const s = 1 + level * 0.03 + Math.sin(t * 0.05) * level * 0.008;
+  place(avatar, pos.x, pos.y, 330, `scale(${s})`);
+
+  // sphere: nose direction becomes the sphere's front — turning wraps the initials sideways, nodding rolls them up/down
+  sYaw += (hd.yaw * 0.85 - sYaw) * 0.18;
+  sPitch += (hd.pitch * 0.75 - sPitch) * 0.18;
+  sphereEl.style.transform = `translateZ(${-SPHERE_R}px) rotateZ(${roll * 0.6}rad) rotateX(${-sPitch}rad)`;
+  glyphs.forEach(gl => {
+    const lon = gl.lon + sYaw;
+    gl.el.style.transform = `rotateY(${lon}rad) translateZ(${SPHERE_R}px)`;
+    gl.el.style.opacity = Math.max(0, Math.min(1, Math.cos(lon) * Math.cos(sPitch) * 3));
+  });
+
+  // voice ripples: concentric rings born at the orange circle's edge, spreading outward like water
+  if (level > 0.06 && t - lastRipple > 420 - level * 220) {
+    ripples.push({ r: R + 4, rot: Math.random() * Math.PI * 2, amp: 0.5 + level * 0.5 });
+    lastRipple = t;
+  }
+  g.clearRect(0, 0, 1503, 881);
+  const hum = Math.sin(t * 0.04) * level * 1.5;          // subtle "웅웅" while speaking
+  for (let i = ripples.length - 1; i >= 0; i--) {
+    const rp = ripples[i];
+    rp.r += 1.1 + level * 0.9;                            // steady outward speed
+    const life = (rp.r - R) / (RIPPLE_MAX - R);           // 0 at the edge → 1 when gone
+    if (life >= 1) { ripples.splice(i, 1); continue; }
+    const alpha = 0.49 * Math.min(1, life * 8) * (1 - life);   // quick fade-in, steady fade-out
+    ring(pos.x, pos.y, rp.r + hum, 0, 0, t, alpha, rp.rot + t * 0.0003);
+  }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
