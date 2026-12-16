@@ -33,6 +33,8 @@
 
 export type Project = {
   projectName: string;
+  /** URL path, e.g. "handz-up" → eunjeheo.com/handz-up. Set in meta.json or derived from the folder name. */
+  slug: string;
   year: string;
   type: string;
   tags: string[];
@@ -91,7 +93,9 @@ export type Project = {
   photoMap: Record<string, string>;
 };
 
-type ProjectMeta = Omit<Project, "image" | "_key" | "photos" | "photoMap">;
+import { projectSlug } from "./slug";
+
+type ProjectMeta = Omit<Project, "image" | "_key" | "photos" | "photoMap" | "slug"> & { slug?: string };
 
 // Eager-load all meta.json files under src/content/projects/*/
 const metaModules = import.meta.glob("./projects/[0-9]*/meta.json", {
@@ -160,6 +164,7 @@ export const projects: Project[] = Object.entries(metaModules)
       ...mod.default,
       image: (mod.default as any).thumbUrl || image || "",
       _key: folder,
+      slug: projectSlug(folder, mod.default.slug),
       photos: photosByFolder[folder] ?? [],
       photoMap: photoMapByFolder[folder] ?? {},
     };
