@@ -104,24 +104,49 @@ const SmileyIcon = ({ size = 16 }: { size?: number }) => (
   </svg>
 );
 
+/* ── URLs: eunjeheo.com/<project-slug>, /about, / for everything else ── */
+function pathFor(page: string, project: Project | null): string {
+  if (project) return `/${project.slug}`;
+  if (page === "About") return "/about";
+  return "/";
+}
+
+function readLocation(): { page: string; project: Project | null; known: boolean } {
+  const seg = decodeURIComponent(window.location.pathname.replace(/^\/+|\/+$/g, "")).toLowerCase();
+  if (seg === "") return { page: "Home", project: null, known: true };
+  if (seg === "about") return { page: "About", project: null, known: true };
+  const project = projects.find(p => p.slug === seg) ?? null;
+  if (!project) return { page: "Home", project: null, known: false };
+  return { page: project.hidden ? "All Projects" : "Home", project, known: true };
+}
+
 export default function App() {
+  const [initial] = useState(readLocation);
+  const deepLink = initial.page !== "Home" || initial.project != null;
   const [loaded, setLoaded] = useState(false);
-  const [currentPage, setCurrentPage] = useState("Home");
+  const [currentPage, setCurrentPage] = useState(initial.page);
   const [allFlipped, setAllFlipped] = useState(false);
   const [activeFilter, setActiveFilter] = useState("All");
   const [isMobile, setIsMobile] = useState(false);
-  const [currentProject, setCurrentProject] = useState<Project | null>(null);
-  const [introComplete, setIntroComplete] = useState(false);
-  const isPoppingRef = useRef(false);
+  const [currentProject, setCurrentProject] = useState<Project | null>(initial.project);
+  // A direct link (e.g. /handz-up) skips the intro and opens that page
+  const [introComplete, setIntroComplete] = useState(deepLink);
+  // true on mount so the page-change effect keeps a deep-linked project
+  const isPoppingRef = useRef(initial.project != null);
 
   const navigateTo = useCallback((page: string, project: Project | null = null) => {
-    history.pushState({ page, projectKey: project?._key ?? null }, "", "");
+    history.pushState({ page, projectKey: project?._key ?? null }, "", pathFor(page, project));
     setCurrentPage(page);
     setCurrentProject(project);
   }, []);
 
   useEffect(() => {
-    history.replaceState({ page: "Home", projectKey: null }, "", "");
+    history.replaceState(
+      { page: initial.page, projectKey: initial.project?._key ?? null },
+      "",
+      initial.known ? window.location.pathname : "/",
+    );
+    requestAnimationFrame(() => { isPoppingRef.current = false; });
 
     const onPopState = (e: PopStateEvent) => {
       const s = e.state as { page: string; projectKey: string | null } | null;
@@ -140,6 +165,12 @@ export default function App() {
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
   }, []);
+
+  useEffect(() => {
+    document.title = currentProject
+      ? `${currentProject.projectName} — EUNJE HEO`
+      : currentPage === "About" ? "About — EUNJE HEO" : "EUNJE HEO";
+  }, [currentProject, currentPage]);
 
   useEffect(() => {
     const check = () => setIsMobile(window.innerWidth <= 768);
