@@ -45,6 +45,8 @@ export type Project = {
   wip?: boolean;
   /** If true, project is hidden from the home grid (accessible via the hidden toggle) */
   hidden?: boolean;
+  /** Hidden (Whole Archive only) but still opens a full detail page */
+  detail?: boolean;
   /** Internal: folder key used for sorting (e.g. "01-degreeshow") */
   _key: string;
 

@@ -3,10 +3,23 @@
   "year": "2023",
   "type": "GREENBEE",
   "tags": [
-    "★",
     "Motion"
   ],
   "keyColor": "#AAFF8E",
   "hidden": true,
-  "thumbUrl": "https://res.cloudinary.com/dgnm1kgvk/video/upload/v1778754644/thumb_baewaj.mp4"
+  "thumbUrl": "https://res.cloudinary.com/dgnm1kgvk/video/upload/w_1280,q_auto/v1778754644/thumb_baewaj.mp4",
+  "detail": true,
+  "slug": "green-island",
+  "layout": [
+    [
+      "https://res.cloudinary.com/dgnm1kgvk/video/upload/w_1920,q_auto/v1778754644/thumb_baewaj.mp4"
+    ]
+  ],
+  "scope": "Motion",
+  "collaborators": [
+    "2D Motion Graphic: Seongjae Kim",
+    "3D Motion Graphic: Eunje Heo, Seyeon Na"
+  ],
+  "overview_en": "This promotional video introduces GREENBEE, a graphic exhibition society, at the Hongik University Visual Communication Design freshman orientation. We invite you to Green Island, the most refreshing getaway, open to everyone.\n\n**Project Contribution**\nI was responsible for the storyboard, modelling the island background, and animating four 3D items.",
+  "overview_kr": "이 영상은 홍익대학교 시각디자인 새내기 오리엔테이션에 그래픽 전시 소모임, 그린비를 홍보하기 위한 홍보영상입니다. 모두에게 열린 상쾌한 최고의 휴양지, 그린 아일랜드로 여러분을 초대합니다.\n\n**Project Contribution**\n저는 스토리보드와 섬 배경 모델링, 4가지 3D 아이템의 모션을 담당했습니다."
 }

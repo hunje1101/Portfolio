@@ -15,18 +15,5 @@
   "collaborators": ["Direction: Chaeyeon Kang, Seoyoung Jin \n Space: Gunhee Yun, Eunje Heo \n Photo: Seyeon Na, Eunyu Jung "],
   "links": ["https://hongiksidi.com/gs/2025/archive"],
 
-  "layout": [
-    ["1.jpg"],
-    ["1-1.jpg"],
-    ["2-1.jpg"],
-    ["2-2.jpg"],
-    ["2-3.jpg", "2-4.jpg"],
-    ["1-6.jpg"],
-    ["3-1.jpg"],
-    ["3-3.jpg"],
-    ["2-5.jpg", "1_5.jpg"],
-    ["4-2.jpg", "4-1.jpg"],
-    ["5.jpg"],
-    ["sketch.png"]
-  ]
+  "layout": [["sketch.png"], ["1.jpg"], ["1-1.jpg"], ["2-1.jpg"], ["2-2.jpg"], ["2-3.jpg", "2-4.jpg"], ["1-6.jpg"], ["3-1.jpg"], ["3-3.jpg"], ["2-5.jpg", "1_5.jpg"], ["4-2.jpg", "4-1.jpg"], ["5.jpg"]]
 }

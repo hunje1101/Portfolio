@@ -383,8 +383,9 @@ export function ProjectDetailPage({ project }: { project: Project }) {
   return (
     <div style={{ display: "flex", flexDirection: "row", height: "100%", width: "100%", fontFamily: "'Switzer', sans-serif", overflow: "hidden" }}>
 
-      {/* ── Desktop left panel ── */}
-      <div
+      {/* ── Desktop left panel ── (not rendered on mobile: squeezed to 0 width its text
+          wraps a word per line and stretches the page far below the last image) */}
+      {!isMobile && <div
         style={{
           width: (!isMobile && overviewOpen) ? "calc(50% - 6px)" : "0%",
           minWidth: (!isMobile && overviewOpen) ? "calc(50% - 6px)" : "0%",
@@ -403,7 +404,7 @@ export function ProjectDetailPage({ project }: { project: Project }) {
             compact={false}
           />
         </div>
-      </div>
+      </div>}
 
       {/* ── Divider ── */}
       {!isMobile && overviewOpen && (
@@ -425,7 +426,7 @@ export function ProjectDetailPage({ project }: { project: Project }) {
         <div style={{ padding: isMobile ? "0 12px" : "0 20px", paddingBottom: "40px" }}>
           <div style={{ height: isMobile ? "16px" : "12px" }} />
 
-          {!project.hidden && (
+          {!(project.hidden && !project.detail) && (
             <h1
               className={isMobile ? "m-title" : undefined}
               style={isMobile ? {
@@ -441,7 +442,7 @@ export function ProjectDetailPage({ project }: { project: Project }) {
             </h1>
           )}
 
-          {!project.hidden && !isMobile && (
+          {!(project.hidden && !project.detail) && !isMobile && (
             <button
               onClick={() => setOverviewOpen(o => !o)}
               style={{
@@ -482,7 +483,7 @@ export function ProjectDetailPage({ project }: { project: Project }) {
       {/* ── Mobile floating button + overlay ── */}
       {/* Portalled to <body>: on iOS Safari a fixed overlay inside the scrolling content area gets
           clipped to that area (top cut off, no scrolling). */}
-      {isMobile && !project.hidden && overviewParagraphs.length > 0 && createPortal(
+      {isMobile && !(project.hidden && !project.detail) && overviewParagraphs.length > 0 && createPortal(
         <>
           <button
             onClick={() => setOverviewOpen(o => !o)}
@@ -499,8 +500,11 @@ export function ProjectDetailPage({ project }: { project: Project }) {
             {overviewOpen ? "Project Overview  ×" : "Project Overview  +"}
           </button>
 
+          {/* Clipping frame: the closed panel waits below the screen; without this clip
+              iOS Safari counts it as page height and lets the page scroll on past the end. */}
+          <div style={{ position: "fixed", inset: 0, zIndex: 99, overflow: "hidden", pointerEvents: "none" }}>
           <div style={{
-            position: "fixed", top: 0, left: 0, right: 0, bottom: 0, zIndex: 99,
+            position: "absolute", inset: 0, pointerEvents: overviewOpen ? "auto" : "none",
             backgroundColor: "white", overflowY: "auto",
             WebkitOverflowScrolling: "touch", overscrollBehavior: "contain",
             transform: overviewOpen ? "translateY(0)" : "translateY(100%)",
@@ -516,6 +520,7 @@ export function ProjectDetailPage({ project }: { project: Project }) {
               onToggleLang={toggleLang}
               compact
             />
+          </div>
           </div>
         </>,
         document.body

@@ -273,7 +273,7 @@ export default function App() {
   if (!isMobile) {
     const isAbout = currentPage === "About";
     const selectedOpen = currentPage !== "All Projects";
-    const isClickable = (p: Project) => !(p.wip || p.hidden || p.tags.includes("★"));
+    const isClickable = (p: Project) => !(p.wip || (p.hidden && !p.detail) || p.tags.includes("★"));
     const categoriesOf = (p: Project) =>
       filterCategories
         .filter((c) => c.matchTags.length > 0 && c.label !== "★")
@@ -535,7 +535,7 @@ export default function App() {
                 flipDelay={index * 50}
                 activeFilter={activeFilter}
                 isMobile={true}
-                onProjectClick={(project.wip || project.hidden || project.tags.includes("★")) ? undefined : () => navigateTo(currentPage, project)}
+                onProjectClick={(project.wip || (project.hidden && !project.detail) || project.tags.includes("★")) ? undefined : () => navigateTo(currentPage, project)}
                 keyColor={project.keyColor}
               />
             ))}
